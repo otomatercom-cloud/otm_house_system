@@ -29,3 +29,12 @@ Pages: `/` (houses of latest programme), `/house/[id]` (captain, search/class/ge
 Secrecy: `otm.election.vote` has no voter, booth, time or house; the voter roll only says *whether* a student voted.
 
 System parameters: `otm_election.web_url` (website base URL, makes booth links absolute), `otm_house_system.api_key` (shared with `ODOO_API_KEY`, recommended in production).
+
+## Events, winners & house leaderboard (`otm_house_events`)
+Odoo: **Houses → Events** (categories: Music, Dance, Drama, Art, Quiz, Sports…; calendar view).
+Per event set date/venue, individual or group, points for 1st/2nd/3rd (+ participation points),
+add participants (students of one house per entry), mark attendance + place, then **Declare Results**.
+Only declared events count. House ranking: points → gold → silver → bronze. Reports: **House Points** (pivot/graph).
+Website: `/events` (day-wise programme chart + category filter), `/events/[id]` (winners podium, participants),
+`/leaderboard` (live scoreboard, auto-refresh every 20s).
+Deploy: `./scripts/deploy.sh lg1db_19 otm_house_events -i` then `./scripts/deploy_web.sh`.

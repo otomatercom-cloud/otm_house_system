@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_otm_house_programme_form_events" model="ir.ui.view">
+        <field name="name">otm.house.programme.form.events</field>
+        <field name="model">otm.house.programme</field>
+        <field name="inherit_id" ref="otm_house_system.view_otm_house_programme_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_events" type="object" class="oe_stat_button" icon="fa-calendar">
+                    <field name="event_count" widget="statinfo" string="Events"/>
+                </button>
+                <button name="action_view_leaderboard" type="object" class="oe_stat_button" icon="fa-trophy">
+                    <field name="champion_house_id" widget="statinfo" string="Leading House"/>
+                </button>
+            </xpath>
+        </field>
+    </record>
+</odoo>

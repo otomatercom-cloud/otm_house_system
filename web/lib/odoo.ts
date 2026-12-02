@@ -78,3 +78,20 @@ export async function odooPost(path: string, body: unknown) {
     return { status: 503, json: { ok: false, error: "Server unreachable" } };
   }
 }
+
+// ---- events & leaderboard ----
+export type HouseBrief = { id: number; name: string; color: string; logo: string };
+export type EventItem = {
+  id: number; name: string; state: string; category: string; emoji: string; venue: string;
+  type: string; date: string; start: string; end: string; entry_count: number; points: number[];
+  winners: { name: string; house: HouseBrief }[];
+};
+export type EventEntry = {
+  id: number; name: string; house: HouseBrief | null; attended: boolean; position: string; points: number;
+  students: { id: number; name: string; class_name: string; photo: string }[];
+};
+export type EventDetail = EventItem & { description: string; participation_points: number; entries: EventEntry[] };
+export type BoardRow = HouseBrief & {
+  rank: number; points: number; gold: number; silver: number; bronze: number;
+  by_category: { category: string; emoji: string; points: number }[];
+};

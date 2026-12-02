@@ -1,0 +1,7 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_otm_house_event_category_user,otm.house.event.category user,model_otm_house_event_category,otm_house_system.group_house_user,1,0,0,0
+access_otm_house_event_category_mgr,otm.house.event.category manager,model_otm_house_event_category,otm_house_system.group_house_manager,1,1,1,1
+access_otm_house_event_user,otm.house.event user,model_otm_house_event,otm_house_system.group_house_user,1,0,0,0
+access_otm_house_event_mgr,otm.house.event manager,model_otm_house_event,otm_house_system.group_house_manager,1,1,1,1
+access_otm_house_event_entry_user,otm.house.event.entry user,model_otm_house_event_entry,otm_house_system.group_house_user,1,0,0,0
+access_otm_house_event_entry_mgr,otm.house.event.entry manager,model_otm_house_event_entry,otm_house_system.group_house_manager,1,1,1,1

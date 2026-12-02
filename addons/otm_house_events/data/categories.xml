@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="cat_music" model="otm.house.event.category"><field name="name">Music</field><field name="emoji">🎵</field><field name="sequence">10</field></record>
+    <record id="cat_dance" model="otm.house.event.category"><field name="name">Dance</field><field name="emoji">💃</field><field name="sequence">20</field></record>
+    <record id="cat_drama" model="otm.house.event.category"><field name="name">Drama</field><field name="emoji">🎭</field><field name="sequence">30</field></record>
+    <record id="cat_art" model="otm.house.event.category"><field name="name">Art</field><field name="emoji">🎨</field><field name="sequence">40</field></record>
+    <record id="cat_literary" model="otm.house.event.category"><field name="name">Literary</field><field name="emoji">✍️</field><field name="sequence">50</field></record>
+    <record id="cat_quiz" model="otm.house.event.category"><field name="name">Quiz</field><field name="emoji">🧠</field><field name="sequence">60</field></record>
+    <record id="cat_sports" model="otm.house.event.category"><field name="name">Sports</field><field name="emoji">🏃</field><field name="sequence">70</field></record>
+    <record id="cat_games" model="otm.house.event.category"><field name="name">Games</field><field name="emoji">🎲</field><field name="sequence">80</field></record>
+</odoo>

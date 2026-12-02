@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_otm_house_events" name="Events" parent="otm_house_system.menu_otm_house_root"
+              action="action_otm_house_event" sequence="30"/>
+    <menuitem id="menu_otm_house_points" name="House Points" parent="otm_house_system.menu_otm_house_root"
+              action="action_otm_house_event_entry" sequence="40"/>
+    <menuitem id="menu_otm_house_event_category" name="Event Categories"
+              parent="otm_house_system.menu_otm_house_root" action="action_otm_house_event_category"
+              sequence="90" groups="otm_house_system.group_house_manager"/>
+</odoo>
