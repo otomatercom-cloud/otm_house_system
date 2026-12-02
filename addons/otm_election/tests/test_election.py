@@ -1,0 +1,144 @@
+import json
+
+from odoo.tests import HttpCase, tagged
+
+
+@tagged("post_install", "-at_install")
+class TestElection(HttpCase):
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        env = cls.env
+        cls.prog = env["otm.house.programme"].create({"name": "TEST Prog", "state": "shuffled"})
+        cls.h1 = env["otm.house"].create({"name": "RedT", "programme_id": cls.prog.id, "sequence": 1})
+        cls.h2 = env["otm.house"].create({"name": "BlueT", "programme_id": cls.prog.id, "sequence": 2})
+        cls.studs = []
+        for i in range(8):
+            cls.studs.append(env["otm.house.student"].create({
+                "name": f"Voter {i}", "admission_no": f"T{i}", "class_name": "8",
+                "programme_id": cls.prog.id, "house_id": (cls.h1 if i % 2 == 0 else cls.h2).id}))
+        cls.el = env["otm.election"].create({"name": "Council T", "programme_id": cls.prog.id})
+        cls.el.officer_pin = "4321"
+        cls.pres = env["otm.election.post"].create({"name": "President", "election_id": cls.el.id})
+        cls.hcap = env["otm.election.post"].create(
+            {"name": "House Captain", "election_id": cls.el.id, "scope": "house"})
+        C = env["otm.election.candidate"]
+        cls.p_a = C.create({"election_id": cls.el.id, "post_id": cls.pres.id, "student_id": cls.studs[0].id})
+        cls.p_b = C.create({"election_id": cls.el.id, "post_id": cls.pres.id, "student_id": cls.studs[1].id})
+        cls.h1_c = C.create({"election_id": cls.el.id, "post_id": cls.hcap.id, "student_id": cls.studs[2].id})
+        cls.h2_c = C.create({"election_id": cls.el.id, "post_id": cls.hcap.id, "student_id": cls.studs[3].id})
+        cls.booth = env["otm.election.booth"].create({"name": "B1", "election_id": cls.el.id})
+        cls.el.action_generate_roll()
+        cls.el.action_start_voting()
+
+    def api(self, path, body):
+        self.env.flush_all()
+        res = self.url_open("/otm/election/api/" + path, data=json.dumps(body),
+                            headers={"Content-Type": "application/json"})
+        self.env.invalidate_all()
+        return res.status_code, res.json()
+
+    def _session(self):
+        code, d = self.api("booth/unlock", {"token": self.booth.token, "pin": "4321"})
+        self.assertEqual(code, 200, d)
+        return d["session"]
+
+    def _enable(self, student, session):
+        ballot = self.env["otm.election.ballot"].search(
+            [("election_id", "=", self.el.id), ("student_id", "=", student.id)])
+        return self.api("booth/enable", {"token": self.booth.token, "session": session,
+                                         "ballot_id": str(ballot.id)})  # string id like a browser
+
+    def test_full_flow(self):
+        # wrong pin
+        code, d = self.api("booth/unlock", {"token": self.booth.token, "pin": "0000"})
+        self.assertEqual(code, 403)
+        s = self._session()
+        # search
+        code, d = self.api("booth/search", {"token": self.booth.token, "session": s, "q": "Voter 4"})
+        self.assertEqual(len(d["voters"]), 1)
+        # bad session
+        code, d = self.api("booth/search", {"token": self.booth.token, "session": "1.abc", "q": "Voter"})
+        self.assertEqual(code, 401)
+        # enable voter 4 (house 1): sees President + only House-1 captain candidates
+        code, d = self._enable(self.studs[4], s)
+        self.assertEqual(code, 200, d)
+        posts = {p["name"]: p for p in d["ballot"]["posts"]}
+        self.assertEqual(len(posts["President"]["candidates"]), 2)
+        self.assertEqual([c["id"] for c in posts["House Captain"]["candidates"]], [self.h1_c.id])
+        # second voter cannot be enabled while one is at the booth
+        code, d = self._enable(self.studs[5], s)
+        self.assertEqual(code, 409)
+        # incomplete / invalid casts
+        code, d = self.api("booth/cast", {"token": self.booth.token, "selections": [
+            {"post_id": self.pres.id, "candidate_ids": [self.p_a.id]}]})
+        self.assertEqual(code, 400)
+        code, d = self.api("booth/cast", {"token": self.booth.token, "selections": [
+            {"post_id": self.pres.id, "candidate_ids": [self.p_a.id]},
+            {"post_id": self.hcap.id, "candidate_ids": [self.h2_c.id]}]})
+        self.assertEqual(code, 400)  # other house candidate
+        code, d = self.api("booth/cast", {"token": self.booth.token, "selections": [
+            {"post_id": self.pres.id, "candidate_ids": [self.p_a.id, self.p_b.id]},
+            {"post_id": self.hcap.id, "candidate_ids": []}]})
+        self.assertEqual(code, 400)  # too many choices
+        # valid cast
+        code, d = self.api("booth/cast", {"token": self.booth.token, "selections": [
+            {"post_id": self.pres.id, "candidate_ids": [str(self.p_a.id)]},
+            {"post_id": self.hcap.id, "candidate_ids": []}]})  # NOTA on captain
+        self.assertEqual(code, 200, d)
+        # replay is rejected, voted student cannot be re-enabled
+        code, d = self.api("booth/cast", {"token": self.booth.token, "selections": []})
+        self.assertEqual(code, 409)
+        code, d = self._enable(self.studs[4], s)
+        self.assertEqual(code, 409)
+        # voter 5 (house 2) votes for p_b and h2_c; voter 6 for p_a, h1_c; voter 7 for p_b, h2_c
+        for stud, pres, cap in [(5, self.p_b, self.h2_c), (6, self.p_a, self.h1_c), (7, self.p_b, self.h2_c)]:
+            code, d = self._enable(self.studs[stud], s)
+            self.assertEqual(code, 200, d)
+            code, d = self.api("booth/cast", {"token": self.booth.token, "selections": [
+                {"post_id": self.pres.id, "candidate_ids": [pres.id]},
+                {"post_id": self.hcap.id, "candidate_ids": [cap.id]}]})
+            self.assertEqual(code, 200, d)
+        # results hidden while voting
+        self.assertEqual(self.p_a.vote_count, 0)
+        # secrecy: vote has no voter-identifying fields
+        vote_fields = set(self.env["otm.election.vote"]._fields)
+        for bad in ("student_id", "ballot_id", "booth_id", "create_date", "create_uid", "write_date"):
+            self.assertNotIn(bad, vote_fields)
+        # votes cannot be edited / deleted by non-su
+        vote = self.env["otm.election.vote"].sudo().search([], limit=1)
+        with self.assertRaises(Exception):
+            vote.with_su(False).write({"candidate_id": False})
+        self.el.action_close_voting()
+        self.env.invalidate_all()
+        self.assertEqual(self.el.voted_count, 4)
+        self.assertEqual((self.p_a.vote_count, self.p_b.vote_count), (2, 2))
+        self.assertTrue(self.p_a.is_tie and self.p_b.is_tie)  # 2-2 tie for 1 seat
+        self.assertFalse(self.p_a.is_winner)
+        self.assertEqual(self.h2_c.vote_count, 2)
+        self.assertTrue(self.h2_c.is_winner)
+        self.assertEqual(self.hcap.nota_count, 1)
+        # voting closed: cannot cast anymore
+        code, d = self.api("booth/state", {"token": self.booth.token})
+        self.assertEqual(code, 200)
+        code, d = self.api("booth/unlock", {"token": self.booth.token, "pin": "4321"})
+        self.assertEqual(code, 409)
+        # public API hides results until published
+        res = self.url_open(f"/otm/election/api/election/{self.el.id}").json()
+        self.assertNotIn("votes", res["posts"][0]["candidates"][0])
+        self.el.action_publish()
+        self.env.invalidate_all()
+        res = self.url_open(f"/otm/election/api/election/{self.el.id}").json()
+        self.assertIn("votes", res["posts"][0]["candidates"][0])
+
+    def test_start_requires_candidates_per_house(self):
+        el = self.env["otm.election"].create({"name": "E2", "programme_id": self.prog.id})
+        el.officer_pin = "1111"
+        post = self.env["otm.election.post"].create({"name": "X", "election_id": el.id, "scope": "house"})
+        self.env["otm.election.candidate"].create(
+            {"election_id": el.id, "post_id": post.id, "student_id": self.studs[0].id})
+        self.env["otm.election.booth"].create({"name": "B", "election_id": el.id})
+        el.action_generate_roll()
+        with self.assertRaises(Exception):
+            el.action_start_voting()  # BlueT has no candidate

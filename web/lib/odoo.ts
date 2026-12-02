@@ -42,3 +42,39 @@ export async function odooGet<T>(path: string): Promise<ApiResult<T>> {
     return { ok: false, status: 503, error: "Server unreachable" };
   }
 }
+
+export type ECandidate = {
+  id: number; number: number; name: string; class_name: string;
+  house: { id: number; name: string; color: string } | null;
+  symbol: string; photo: string; votes?: number; winner?: boolean; tie?: boolean;
+};
+export type EPost = {
+  id: number; name: string; scope: "school" | "house"; seats: number;
+  candidates: ECandidate[]; nota?: number;
+};
+export type EElection = {
+  id: number; name: string; state: string; date: string; programme: string;
+  published: boolean; turnout: number | null; voters: number | null; voted: number | null;
+};
+
+/** Map an Odoo image path to our same-origin proxy route. */
+export function imgSrc(path: string, size = 256) {
+  if (!path) return "";
+  const m = path.match(/^\/otm\/(house|election)\/img\/(\w+)\/(\d+)/);
+  if (!m) return "";
+  return m[1] === "house" ? `/api/img/${m[2]}/${m[3]}?w=${size}` : `/api/eimg/${m[2]}/${m[3]}?w=${size}`;
+}
+
+export async function odooPost(path: string, body: unknown) {
+  try {
+    const res = await fetch(odooUrl(path), {
+      method: "POST", cache: "no-store",
+      headers: { "Content-Type": "application/json", ...odooHeaders() },
+      body: JSON.stringify(body),
+    });
+    const json = await res.json().catch(() => ({ ok: false, error: "Bad response" }));
+    return { status: res.status, json };
+  } catch {
+    return { status: 503, json: { ok: false, error: "Server unreachable" } };
+  }
+}

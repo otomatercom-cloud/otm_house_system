@@ -5,7 +5,7 @@ One repo, one folder: Odoo 19 backend + Next.js student website.
 ```
 addons/
   otm_house_system/   # houses, shuffle, photos, public API  (Phase 1 - done)
-  otm_election/       # posts, candidates, EVM booth, results (planned)
+  otm_election/       # posts, candidates, EVM booth, secret ballot, results (done)
 web/                  # Next.js website (BFF to Odoo)         (Phase 2)
 scripts/deploy.sh     # server deployment (stops elysians, updates module, starts)
 ```
@@ -19,3 +19,13 @@ cd web && cp .env.example .env.local   # set ODOO_URL, ODOO_API_KEY
 npm install && npm run build && npm start   # port 3010
 ```
 Pages: `/` (houses of latest programme), `/house/[id]` (captain, search/class/gender filter, paging).
+
+## Election flow
+1. Odoo > Elections > create election (programme, officer PIN), add **Posts** (school-wide or house-wise, seats, votes per student), **Candidates** (+ symbol), **Booths**.
+2. *Generate Voter Roll* > *Start Voting*.
+3. Teacher opens the booth link (Booths > Booth Link) on a tablet/phone, enters the Officer PIN, searches the student, taps **Enable ballot**; the student votes (per post, NOTA allowed), reviews and submits.
+4. *Close Voting* > *Publish Results* (website shows elected council + vote bars).
+
+Secrecy: `otm.election.vote` has no voter, booth, time or house; the voter roll only says *whether* a student voted.
+
+System parameters: `otm_election.web_url` (website base URL, makes booth links absolute), `otm_house_system.api_key` (shared with `ODOO_API_KEY`, recommended in production).

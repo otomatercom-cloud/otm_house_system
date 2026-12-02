@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_otm_election_root" name="Elections" sequence="61"
+              groups="otm_election.group_election_user"/>
+    <menuitem id="menu_otm_election_main" name="Elections" parent="menu_otm_election_root"
+              action="action_otm_election" sequence="10"/>
+    <menuitem id="menu_otm_election_candidates" name="Candidates" parent="menu_otm_election_root"
+              action="action_otm_election_candidate" sequence="20"/>
+    <menuitem id="menu_otm_election_booths" name="Booths" parent="menu_otm_election_root"
+              action="action_otm_election_booth" sequence="30"/>
+</odoo>

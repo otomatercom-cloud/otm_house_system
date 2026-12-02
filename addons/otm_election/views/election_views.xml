@@ -1,0 +1,278 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Candidate -->
+    <record id="view_otm_election_candidate_list" model="ir.ui.view">
+        <field name="name">otm.election.candidate.list</field>
+        <field name="model">otm.election.candidate</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="election_id" optional="hide"/>
+                <field name="post_id"/>
+                <field name="house_id"/>
+                <field name="number"/>
+                <field name="student_id"/>
+                <field name="class_name"/>
+                <field name="state" widget="badge" decoration-danger="state == 'rejected'" decoration-success="state == 'approved'"/>
+                <field name="vote_count"/>
+                <field name="is_winner" widget="boolean"/>
+                <field name="is_tie" widget="boolean" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_otm_election_candidate_form" model="ir.ui.view">
+        <field name="name">otm.election.candidate.form</field>
+        <field name="model">otm.election.candidate</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <field name="symbol" widget="image" class="oe_avatar"/>
+                    <group name="main">
+                        <group name="left">
+                            <field name="election_id"/>
+                            <field name="programme_id" invisible="1"/>
+                            <field name="post_id"/>
+                            <field name="student_id"/>
+                        </group>
+                        <group name="right">
+                            <field name="number"/>
+                            <field name="house_id"/>
+                            <field name="state"/>
+                            <field name="vote_count"/>
+                            <field name="is_winner"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_otm_election_candidate_search" model="ir.ui.view">
+        <field name="name">otm.election.candidate.search</field>
+        <field name="model">otm.election.candidate</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="student_name"/>
+                <field name="post_id"/>
+                <field name="election_id"/>
+                <separator/>
+                <group>
+                    <filter name="group_post" string="Post" context="{'group_by': 'post_id'}"/>
+                    <filter name="group_house" string="House" context="{'group_by': 'house_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_otm_election_candidate" model="ir.actions.act_window">
+        <field name="name">Candidates</field>
+        <field name="res_model">otm.election.candidate</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Ballot (voter roll) -->
+    <record id="view_otm_election_ballot_list" model="ir.ui.view">
+        <field name="name">otm.election.ballot.list</field>
+        <field name="model">otm.election.ballot</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="election_id" optional="hide"/>
+                <field name="student_id"/>
+                <field name="class_name"/>
+                <field name="house_id"/>
+                <field name="state" widget="badge" decoration-success="state == 'voted'" decoration-warning="state == 'enabled'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_otm_election_ballot_search" model="ir.ui.view">
+        <field name="name">otm.election.ballot.search</field>
+        <field name="model">otm.election.ballot</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="student_id"/>
+                <filter name="not_voted" string="Not voted" domain="[('state', '!=', 'voted')]"/>
+                <filter name="voted" string="Voted" domain="[('state', '=', 'voted')]"/>
+                <separator/>
+                <group>
+                    <filter name="group_house" string="House" context="{'group_by': 'house_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Booth -->
+    <record id="view_otm_election_booth_form" model="ir.ui.view">
+        <field name="name">otm.election.booth.form</field>
+        <field name="model">otm.election.booth</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_regenerate_token" type="object" string="New Token"
+                            confirm="The old booth link will stop working. Continue?"/>
+                    <button name="action_release" type="object" string="Release Voter"
+                            invisible="not current_ballot_id"/>
+                    <button name="action_unlock_pin" type="object" string="Reset PIN Lock"
+                            invisible="not locked_until"/>
+                </header>
+                <sheet>
+                    <group name="main">
+                        <group name="left">
+                            <field name="name"/>
+                            <field name="election_id"/>
+                            <field name="active"/>
+                        </group>
+                        <group name="right">
+                            <field name="booth_url" widget="CopyClipboardChar"/>
+                            <field name="current_ballot_id"/>
+                            <field name="failed_attempts"/>
+                            <field name="locked_until"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_otm_election_booth_list" model="ir.ui.view">
+        <field name="name">otm.election.booth.list</field>
+        <field name="model">otm.election.booth</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="election_id" optional="hide"/>
+                <field name="current_ballot_id"/>
+                <field name="active"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Election -->
+    <record id="view_otm_election_list" model="ir.ui.view">
+        <field name="name">otm.election.list</field>
+        <field name="model">otm.election</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="programme_id"/>
+                <field name="date"/>
+                <field name="voter_count"/>
+                <field name="voted_count"/>
+                <field name="turnout" widget="progressbar"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_otm_election_form" model="ir.ui.view">
+        <field name="name">otm.election.form</field>
+        <field name="model">otm.election</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_generate_roll" type="object" string="Generate Voter Roll"
+                            invisible="state in ('closed', 'published')"/>
+                    <button name="action_open_nomination" type="object" string="Open Nominations" class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="action_start_voting" type="object" string="Start Voting" class="btn-primary"
+                            invisible="state not in ('draft', 'nomination')"
+                            confirm="Start voting? Candidates and posts should be final."/>
+                    <button name="action_close_voting" type="object" string="Close Voting" class="btn-primary"
+                            invisible="state != 'voting'" confirm="Close voting for all booths?"/>
+                    <button name="action_publish" type="object" string="Publish Results" class="btn-primary"
+                            invisible="state != 'closed'" confirm="Results will be visible on the website."/>
+                    <button name="action_reopen_voting" type="object" string="Re-open Voting"
+                            invisible="state != 'closed'"/>
+                    <button name="action_back_to_draft" type="object" string="Back to Draft"
+                            invisible="state not in ('nomination', 'voting')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,nomination,voting,closed,published"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_ballots" type="object" class="oe_stat_button" icon="fa-users">
+                            <field name="voted_count" widget="statinfo" string="Voted"/>
+                        </button>
+                    </div>
+                    <div class="oe_title"><h1><field name="name" placeholder="e.g. Student Council 2026-27"/></h1></div>
+                    <group name="main">
+                        <group name="left">
+                            <field name="programme_id"/>
+                            <field name="date"/>
+                            <field name="has_pin" invisible="1"/>
+                            <field name="officer_pin" password="True" placeholder="Set / change PIN (4-8 digits)"/>
+                        </group>
+                        <group name="right">
+                            <field name="voter_count"/>
+                            <field name="voted_count"/>
+                            <field name="turnout" widget="progressbar"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Posts" name="page_posts">
+                            <field name="post_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name"/>
+                                    <field name="scope"/>
+                                    <field name="seats"/>
+                                    <field name="max_choices"/>
+                                    <field name="candidate_count"/>
+                                    <field name="nota_count"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Candidates" name="page_candidates">
+                            <field name="candidate_ids" context="{'default_election_id': id}">
+                                <list>
+                                    <field name="post_id"/>
+                                    <field name="house_id"/>
+                                    <field name="number"/>
+                                    <field name="student_id"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Booths" name="page_booths">
+                            <field name="booth_ids" context="{'default_election_id': id}">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="booth_url"/>
+                                    <field name="current_ballot_id"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Results" name="page_results">
+                            <field name="result_ids" readonly="1">
+                                <list default_order="post_id, house_id, vote_count desc"
+                                      decoration-success="is_winner" decoration-warning="is_tie">
+                                    <field name="post_id"/>
+                                    <field name="house_id"/>
+                                    <field name="student_id"/>
+                                    <field name="vote_count"/>
+                                    <field name="is_winner"/>
+                                    <field name="is_tie"/>
+                                </list>
+                            </field>
+                            <div class="text-muted">Counts appear after voting is closed.</div>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_otm_election" model="ir.actions.act_window">
+        <field name="name">Elections</field>
+        <field name="res_model">otm.election</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="action_otm_election_booth" model="ir.actions.act_window">
+        <field name="name">Booths</field>
+        <field name="res_model">otm.election.booth</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>
