@@ -82,7 +82,7 @@ function Candidate({ c, published, max }: { c: ECandidate; published: boolean; m
       <span className="ballot-no">{c.number}</span>
       <Avatar src={c.photo} name={c.name} color={color} size={120} />
       <h3>{c.name}{c.winner && <span className="badge">Elected</span>}{c.tie && <span className="badge tie">Tie</span>}</h3>
-      <p>{c.class_name && `Class ${c.class_name}`}</p>
+      <p>{c.class_name}</p>
       {c.symbol && <Avatar src={c.symbol} name={c.name} color={color} size={44} round={false} />}
       {published && (
         <div className="bar" aria-label={`${c.votes} votes`}>

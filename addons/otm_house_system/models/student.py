@@ -8,7 +8,7 @@ class OtmHouseStudent(models.Model):
 
     name = fields.Char(string="Student Name", required=True, index=True)
     admission_no = fields.Char(string="Admission No", index=True)
-    class_name = fields.Char(string="Class", index=True)
+    class_name = fields.Char(string="Course / Class", index=True)
     division = fields.Char(string="Division")
     gender = fields.Selection(
         [("male", "Boy"), ("female", "Girl"), ("other", "Other")], string="Gender", index=True)

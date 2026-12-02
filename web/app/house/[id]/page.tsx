@@ -52,7 +52,7 @@ export default async function HouseDetail({ params, searchParams }: Props) {
             <div className="captain-card">
               <Avatar src={house.captain.photo} name={house.captain.name} color="rgba(255,255,255,.25)" size={72} />
               <div><small>House Captain</small><b>{house.captain.name}</b>
-                {house.captain.class_name && <small>Class {house.captain.class_name}</small>}</div>
+                {house.captain.class_name && <small>{house.captain.class_name}</small>}</div>
             </div>
           )}
         </div>
@@ -66,7 +66,7 @@ export default async function HouseDetail({ params, searchParams }: Props) {
               <article key={s.id} className="student-card">
                 <Avatar src={s.photo} name={s.name} color={house.color} size={120} />
                 <h3>{s.name}{s.is_captain && <span className="badge">C</span>}</h3>
-                <p>{[s.class_name && `Class ${s.class_name}`, s.division].filter(Boolean).join(" · ")}</p>
+                <p>{[s.class_name && s.class_name, s.division].filter(Boolean).join(" · ")}</p>
                 {s.admission_no && <small>{s.admission_no}</small>}
               </article>
             ))}

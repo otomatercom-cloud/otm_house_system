@@ -106,50 +106,54 @@ class OtmHouseProgramme(models.Model):
     # ---- shuffle engine ------------------------------------------------
     def _build_plan(self, only_unassigned=False, balance_gender=True,
                     balance_class=True, seed=None):
-        """Return {student_id: house_id}. Totals stay within +-1 across houses;
-        gender / class strata are balanced as far as possible."""
+        """Return ({student_id: house_id}, seed).
+
+        Course-wise equal split: every course (class_name) is dealt round-robin
+        over the houses, so each course differs by at most 1 between houses.
+        The houses that receive the extra student of a course are the ones with the
+        smallest totals, so overall house sizes also stay within 1.
+        Inside a course, boys and girls are dealt as one continuous sequence, so
+        gender is balanced too."""
         self.ensure_one()
         houses = self.house_ids.sorted("sequence")
         if len(houses) < 2:
             raise UserError(_("Create at least 2 houses first."))
         seed = seed or str(random.SystemRandom().randint(100000, 999999))
         rng = random.Random(seed)
-        students = self.student_ids
-        total = {h.id: 0 for h in houses}
-        strata_count = {h.id: {} for h in houses}
+        hids = houses.ids
+        total = {h: 0 for h in hids}
+        course_cnt = {h: {} for h in hids}
 
-        def stratum(s):
-            return (
-                (s.class_name or "") if balance_class else "",
-                (s.gender or "") if balance_gender else "",
-            )
+        def course(s):
+            return (s.class_name or "").strip().lower() if balance_class else ""
 
-        pool = students
+        pool = self.student_ids
         if only_unassigned:
-            pool = students.filtered(lambda s: not s.house_id)
-            for s in students - pool:
-                if s.house_id.id in total:
-                    total[s.house_id.id] += 1
-                    k = stratum(s)
-                    strata_count[s.house_id.id][k] = strata_count[s.house_id.id].get(k, 0) + 1
+            pool = self.student_ids.filtered(lambda s: not s.house_id)
+            for s in self.student_ids - pool:
+                hid = s.house_id.id
+                if hid in total:
+                    total[hid] += 1
+                    c = course(s)
+                    course_cnt[hid][c] = course_cnt[hid].get(c, 0) + 1
 
         groups = {}
         for s in pool:
-            groups.setdefault(stratum(s), []).append(s)
+            groups.setdefault(course(s), []).append(s)
         keys = list(groups)
         rng.shuffle(keys)
         plan = {}
-        for k in keys:
-            members = groups[k]
+        for c in keys:
+            members = groups[c]
             rng.shuffle(members)
-            for s in members:
-                best = min(
-                    houses.ids,
-                    key=lambda hid: (total[hid], strata_count[hid].get(k, 0), rng.random()),
-                )
-                plan[s.id] = best
-                total[best] += 1
-                strata_count[best][k] = strata_count[best].get(k, 0) + 1
+            if balance_gender:
+                members.sort(key=lambda s: s.gender or "")  # stable: keeps shuffle inside gender
+            order = sorted(hids, key=lambda h: (course_cnt[h].get(c, 0), total[h], rng.random()))
+            for i, s in enumerate(members):
+                h = order[i % len(order)]
+                plan[s.id] = h
+                total[h] += 1
+                course_cnt[h][c] = course_cnt[h].get(c, 0) + 1
         return plan, seed
 
     def _apply_plan(self, plan, seed):

@@ -35,10 +35,10 @@ export default function FilterBar({ classes, color }: { classes: string[]; color
       <input className="search" placeholder="Search student name…" value={q}
         onChange={(e) => setQ(e.target.value)} aria-label="Search students" />
       <div className="chips" role="group" aria-label="Class">
-        <button className="chip" style={chip(!cls)} onClick={() => push({ class_name: "" })}>All classes</button>
+        <button className="chip" style={chip(!cls)} onClick={() => push({ class_name: "" })}>All courses</button>
         {classes.map((c) => (
           <button key={c} className="chip" style={chip(cls === c)} onClick={() => push({ class_name: c })}>
-            Class {c}
+            {c}
           </button>
         ))}
       </div>

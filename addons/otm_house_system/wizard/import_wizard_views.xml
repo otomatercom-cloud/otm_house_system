@@ -12,7 +12,7 @@
                     <field name="filename" invisible="1"/>
                     <field name="update_existing"/>
                     <div class="text-muted" colspan="2">
-                        Columns: Name, Admission No, Class, Division, Gender (Male/Female).
+                        Columns: Name, Admission No, Course (or Class), Division, Gender (Male/Female).
                     </div>
                 </group>
                 <group name="result_group" invisible="state != 'done'">

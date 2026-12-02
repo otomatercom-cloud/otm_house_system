@@ -167,7 +167,7 @@ function Officer({ token, session, st, onChange, onExpired }:
             <img src={imgSrc(v.photo, 128)} alt="" width={64} height={64} style={{ borderRadius: 14, objectFit: "cover" }} />
             : <div className="avatar avatar-fallback" style={{ width: 64, height: 64, borderRadius: 14, background: v.house?.color || "#334155" }}>{v.name[0]}</div>}
           <div className="grow"><b>{v.name}</b><br />
-            <small className="muted">Class {v.class_name}{v.division ? ` ${v.division}` : ""} · {v.house?.name} House</small></div>
+            <small className="muted">{v.class_name}{v.division ? ` ${v.division}` : ""} · {v.house?.name} House</small></div>
           {v.state === "voted" ? <span className="tag voted">Voted</span>
             : v.state === "enabled" ? <span className="tag enabled">At a booth</span>
               : <button className="bt-btn green" onClick={() => enable(v)}>Enable ballot</button>}
@@ -238,7 +238,7 @@ function Ballot({ token, data, onDone, onCancelled, onExpired }:
                 {c.photo ? /* eslint-disable-next-line @next/next/no-img-element */
                   <img src={imgSrc(c.photo, 128)} alt="" width={64} height={64} style={{ borderRadius: 12, objectFit: "cover" }} />
                   : <div />}
-                <div className="nm">{c.name}<small>{c.class_name && `Class ${c.class_name}`}</small></div>
+                <div className="nm">{c.name}<small>{c.class_name}</small></div>
                 <div className="sym">{c.symbol && /* eslint-disable-next-line @next/next/no-img-element */
                   <img src={imgSrc(c.symbol, 128)} alt="" width={56} height={56} style={{ objectFit: "contain" }} />}</div>
                 <button className="vote-btn" onClick={() => toggle(post, c.id)} aria-pressed={on}><span className="lamp" />{on ? "SELECTED" : "VOTE"}</button>

@@ -52,11 +52,11 @@ class OtmHouseImportWizard(models.TransientModel):
         wb = xlsxwriter.Workbook(buf, {"in_memory": True})
         ws = wb.add_worksheet("Students")
         head = wb.add_format({"bold": True, "bg_color": "#1d4ed8", "font_color": "#ffffff"})
-        for i, h in enumerate(["Name", "Admission No", "Class", "Division", "Gender"]):
+        for i, h in enumerate(["Name", "Admission No", "Course", "Division", "Gender"]):
             ws.write(0, i, h, head)
             ws.set_column(i, i, 22)
-        ws.write_row(1, 0, ["Aarav K", "A1001", "8", "A", "Male"])
-        ws.write_row(2, 0, ["Meera S", "A1002", "8", "B", "Female"])
+        ws.write_row(1, 0, ["Aarav K", "A1001", "ACCA", "A", "Male"])
+        ws.write_row(2, 0, ["Meera S", "A1002", "CMA USA", "A", "Female"])
         wb.close()
         att = self.env["ir.attachment"].create({
             "name": "house_students_template.xlsx",
