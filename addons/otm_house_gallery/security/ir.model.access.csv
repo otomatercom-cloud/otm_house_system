@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_otm_gallery_category_user,otm.gallery.category user,model_otm_gallery_category,otm_house_system.group_house_user,1,0,0,0
+access_otm_gallery_category_mgr,otm.gallery.category manager,model_otm_gallery_category,otm_house_system.group_house_manager,1,1,1,1
+access_otm_gallery_photo_user,otm.gallery.photo user,model_otm_gallery_photo,otm_house_system.group_house_user,1,0,0,0
+access_otm_gallery_photo_mgr,otm.gallery.photo manager,model_otm_gallery_photo,otm_house_system.group_house_manager,1,1,1,1

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_otm_gallery" name="Gallery" parent="otm_house_system.menu_otm_house_root"
+              action="action_otm_gallery_category" sequence="50"/>
+</odoo>

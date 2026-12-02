@@ -95,3 +95,8 @@ export type BoardRow = HouseBrief & {
   rank: number; points: number; gold: number; silver: number; bronze: number;
   by_category: { category: string; emoji: string; points: number }[];
 };
+
+// ---- gallery ----
+export type GalleryCategory = { id: number; name: string; emoji: string; count: number; cover: string; programme: string };
+export type GalleryPhoto = { id: number; name: string };
+export function gimgSrc(id: number, w = 600) { return `/api/gimg/${id}?w=${w}`; }

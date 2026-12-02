@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Usage: ./scripts/deploy.sh [db=lg1db_19] [modules=otm_house_system,otm_election,otm_house_events] [-i|-u]
+# Usage: ./scripts/deploy.sh [db=lg1db_19] [modules=otm_house_system,otm_election,otm_house_events,otm_house_gallery] [-i|-u]
 set -euo pipefail
-DB="${1:-lg1db_19}"; MOD="${2:-otm_house_system,otm_election,otm_house_events}"; MODE="${3:--u}"
+DB="${1:-lg1db_19}"; MOD="${2:-otm_house_system,otm_election,otm_house_events,otm_house_gallery}"; MODE="${3:--u}"
 SERVICE="${ODOO_SERVICE:-lg19}"
 ODOO_BIN="${ODOO_BIN:-/opt/lg19/odoo/odoo-bin}"; CONF="${ODOO_CONF:-/etc/lg19.conf}"
 cd "$(dirname "$0")/.."

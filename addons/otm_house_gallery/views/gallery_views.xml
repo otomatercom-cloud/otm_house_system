@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_otm_gallery_category_list" model="ir.ui.view">
+        <field name="name">otm.gallery.category.list</field>
+        <field name="model">otm.gallery.category</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="emoji"/>
+                <field name="name"/>
+                <field name="provider"/>
+                <field name="photo_count"/>
+                <field name="pending_count"/>
+                <field name="last_sync"/>
+                <field name="published"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_otm_gallery_category_form" model="ir.ui.view">
+        <field name="name">otm.gallery.category.form</field>
+        <field name="model">otm.gallery.category</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_sync" string="Sync Now" type="object" class="btn-primary"
+                            invisible="not folder_url"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_photos" type="object" class="oe_stat_button" icon="fa-picture-o">
+                            <field name="photo_count" widget="statinfo" string="Photos"/>
+                        </button>
+                    </div>
+                    <h1><field name="name" placeholder="e.g. Music"/></h1>
+                    <group>
+                        <group name="left">
+                            <field name="emoji"/>
+                            <field name="programme_id"/>
+                            <field name="published"/>
+                            <field name="active"/>
+                        </group>
+                        <group name="right">
+                            <field name="provider"/>
+                            <field name="folder_url" placeholder="Paste the folder share link"/>
+                            <field name="auto_sync"/>
+                            <field name="last_sync"/>
+                            <field name="sync_message"/>
+                            <field name="pending_count"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_otm_gallery_category" model="ir.actions.act_window">
+        <field name="name">Gallery</field>
+        <field name="res_model">otm.gallery.category</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="view_otm_gallery_photo_kanban" model="ir.ui.view">
+        <field name="name">otm.gallery.photo.kanban</field>
+        <field name="model">otm.gallery.photo</field>
+        <field name="arch" type="xml">
+            <kanban>
+                <field name="name"/>
+                <field name="state"/>
+                <templates>
+                    <t t-name="card">
+                        <field name="image" widget="image" options="{'size': [180, 140]}"/>
+                        <field name="name"/>
+                        <field name="state" widget="badge"/>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+    <record id="view_otm_gallery_photo_list" model="ir.ui.view">
+        <field name="name">otm.gallery.photo.list</field>
+        <field name="model">otm.gallery.photo</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="category_id"/>
+                <field name="name"/>
+                <field name="state"/>
+                <field name="error"/>
+                <field name="hidden"/>
+            </list>
+        </field>
+    </record>
+</odoo>

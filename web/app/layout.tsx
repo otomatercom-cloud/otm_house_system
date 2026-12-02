@@ -15,7 +15,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <header className="nav">
           <Link href="/" className="brand"><span className="dot" />{SCHOOL}</Link>
-          <nav><Link href="/">Houses</Link><Link href="/events">Events</Link><Link href="/leaderboard">Leaderboard</Link><Link href="/elections">Elections</Link></nav>
+          <nav><Link href="/">Houses</Link><Link href="/events">Events</Link><Link href="/leaderboard">Leaderboard</Link><Link href="/gallery">Gallery</Link><Link href="/elections">Elections</Link></nav>
         </header>
         <main>{children}</main>
         <footer className="footer">© {new Date().getFullYear()} {SCHOOL} · Powered by Otomater</footer>

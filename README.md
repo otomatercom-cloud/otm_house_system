@@ -38,3 +38,12 @@ Only declared events count. House ranking: points → gold → silver → bronze
 Website: `/events` (day-wise programme chart + category filter), `/events/[id]` (winners podium, participants),
 `/leaderboard` (live scoreboard, auto-refresh every 20s).
 Deploy: `./scripts/deploy.sh lg1db_19 otm_house_events -i` then `./scripts/deploy_web.sh`.
+
+## Photo gallery (`otm_house_gallery`)
+Odoo: **Houses → Gallery** → create a category (Music, Dance…), choose Google Drive or OneDrive, paste the folder share
+link (must be "Anyone with the link"), click **Sync Now**. Photos are downloaded, resized (max 1600px) and stored in Odoo;
+a cron (every 15 min) downloads the rest in batches of 30 and re-syncs daily. Photos removed from the drive are removed here.
+System parameters (Settings → Technical → System Parameters):
+- `otm_house_gallery.google_api_key` — Google API key with Drive API enabled (required for Google Drive)
+- `otm_house_gallery.onedrive_token` — only for OneDrive for Business / SharePoint links (personal OneDrive needs none)
+Website: `/gallery` (albums), `/gallery?c=<id>` (masonry grid + lightbox, 48 per page).
