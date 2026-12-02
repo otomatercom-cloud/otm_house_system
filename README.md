@@ -16,7 +16,7 @@ Odoo `addons_path` must include `<repo>/addons`.
 Next.js 16 + React 19 (no extra UI deps). Server-side BFF to Odoo; the API key never reaches the browser.
 ```
 cd web && cp .env.example .env.local   # set ODOO_URL, ODOO_API_KEY
-npm install && npm run build && npm start   # port 3010
+npm install && npm run build && npm start   # port 3015
 ```
 Pages: `/` (houses of latest programme), `/house/[id]` (captain, search/class/gender filter, paging).
 
