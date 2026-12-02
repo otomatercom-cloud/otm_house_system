@@ -1,0 +1,25 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import "./globals.css";
+
+const SCHOOL = process.env.NEXT_PUBLIC_SCHOOL_NAME || "School";
+
+export const metadata: Metadata = {
+  title: { default: `Houses | ${SCHOOL}`, template: `%s | ${SCHOOL}` },
+  description: "Meet our houses and the students who make them shine.",
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body>
+        <header className="nav">
+          <Link href="/" className="brand"><span className="dot" />{SCHOOL}</Link>
+          <nav><Link href="/">Houses</Link></nav>
+        </header>
+        <main>{children}</main>
+        <footer className="footer">© {new Date().getFullYear()} {SCHOOL} · Powered by Otomater</footer>
+      </body>
+    </html>
+  );
+}
