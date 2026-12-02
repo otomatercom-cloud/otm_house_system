@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Avatar from "@/components/Avatar";
+import { HouseLogo } from "@/components/Avatar";
 import { House, Programme, odooGet } from "@/lib/odoo";
 
 type PageProps = { searchParams: Promise<{ p?: string }> };
@@ -42,7 +42,7 @@ export default async function Home({ searchParams }: PageProps) {
         {houses.map((h) => (
           <Link key={h.id} href={`/house/${h.id}`} className="house-card" style={{ ["--c" as string]: h.color }}>
             <div className="house-band" />
-            <Avatar src={h.logo} name={h.name} color={h.color} size={104} round={false} />
+            <HouseLogo src={h.logo} name={h.name} color={h.color} height={104} />
             <h2>{h.name}</h2>
             {h.motto && <p className="motto">“{h.motto}”</p>}
             <div className="meta">

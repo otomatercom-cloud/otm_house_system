@@ -12,7 +12,7 @@ class OtmHouse(models.Model):
     color = fields.Char(string="House Colour", default="#1d4ed8")
     motto = fields.Char(string="Motto")
     description = fields.Text(string="About House")
-    logo = fields.Image(string="Crest / Logo", max_width=512, max_height=512)
+    logo = fields.Image(string="Crest / Logo", max_width=1024, max_height=1024)
     programme_id = fields.Many2one("otm.house.programme", string="Programme",
                                    required=True, ondelete="cascade", index=True)
     captain_id = fields.Many2one("otm.house.student", string="House Captain",

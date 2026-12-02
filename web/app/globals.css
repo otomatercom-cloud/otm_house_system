@@ -200,3 +200,5 @@ main { min-height: 70vh; }
 .podium-card.p1 { transform: scale(1.04); } .place { font-size: 22px; font-weight: 900; }
 .faces { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
 @media (max-width: 600px) { .ev-time { width: 64px; } .board-pts b { font-size: 28px; } }
+
+.house-logo { width: auto; object-fit: contain; border-radius: 12px; display: block; margin-inline: auto; }

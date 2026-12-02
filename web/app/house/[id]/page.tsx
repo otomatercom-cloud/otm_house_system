@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import Avatar from "@/components/Avatar";
+import Avatar, { HouseLogo } from "@/components/Avatar";
 import FilterBar from "@/components/FilterBar";
 import { HousePage, odooGet } from "@/lib/odoo";
 
@@ -37,7 +37,7 @@ export default async function HouseDetail({ params, searchParams }: Props) {
       <section className="house-hero" style={{ ["--c" as string]: house.color }}>
         <Link href="/" className="back">← All houses</Link>
         <div className="house-hero-row">
-          <Avatar src={house.logo} name={house.name} color="rgba(255,255,255,.18)" size={128} round={false} />
+          <HouseLogo src={house.logo} name={house.name} color="rgba(255,255,255,.18)" height={128} />
           <div>
             <p className="eyebrow light">{programme.name}</p>
             <h1>{house.name}</h1>

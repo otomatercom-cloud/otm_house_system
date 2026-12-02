@@ -19,3 +19,13 @@ export default function Avatar({
     </div>
   );
 }
+
+/** House logo: any shape (wide banners like 2.2:1 stay uncropped). Falls back to a coloured badge. */
+export function HouseLogo({ src, name, color, height = 96 }: { src?: string; name: string; color: string; height?: number }) {
+  if (src) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={imgSrc(src, 512)} alt={name} loading="lazy" className="house-logo"
+      style={{ height, maxWidth: "100%" }} />;
+  }
+  return <Avatar name={name} color={color} size={height} round={false} />;
+}

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Avatar from "@/components/Avatar";
+import Avatar, { HouseLogo } from "@/components/Avatar";
 import AutoRefresh from "@/components/AutoRefresh";
 import { BoardRow, EventItem, Programme, odooGet } from "@/lib/odoo";
 
@@ -36,7 +36,7 @@ export default async function Leaderboard({ searchParams }: PageProps) {
         {houses.map((h) => (
           <div key={h.id} className={`board-row rank-${Math.min(h.rank, 4)}`} style={{ ["--c" as string]: h.color }}>
             <div className="board-rank">{MEDAL[h.rank - 1] || h.rank}</div>
-            <Avatar src={h.logo} name={h.name} color={h.color} size={64} round={false} />
+            <HouseLogo src={h.logo} name={h.name} color={h.color} height={56} />
             <div className="board-main">
               <div className="board-top"><Link href={`/house/${h.id}`}><b>{h.name}</b></Link>
                 <span className="board-medals">🥇{h.gold} 🥈{h.silver} 🥉{h.bronze}</span></div>
