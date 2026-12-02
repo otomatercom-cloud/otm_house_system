@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_otm_house_photo_wizard_form" model="ir.ui.view">
+        <field name="name">otm.house.photo.wizard.form</field>
+        <field name="model">otm.house.photo.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <field name="state" invisible="1"/>
+                <group name="main" invisible="state == 'done'">
+                    <field name="programme_id"/>
+                    <field name="file" filename="filename"/>
+                    <field name="filename" invisible="1"/>
+                    <field name="match_by"/>
+                    <div class="text-muted" colspan="2">
+                        ZIP of JPG/PNG/WEBP files, e.g. A1001.jpg (max 6 MB each).
+                    </div>
+                </group>
+                <group name="result_group" invisible="state != 'done'">
+                    <field name="result" nolabel="1" colspan="2"/>
+                </group>
+                <footer>
+                    <button name="action_upload" type="object" string="Upload" class="btn-primary"
+                            invisible="state == 'done'"/>
+                    <button string="Close" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

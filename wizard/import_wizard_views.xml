@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_otm_house_import_wizard_form" model="ir.ui.view">
+        <field name="name">otm.house.import.wizard.form</field>
+        <field name="model">otm.house.import.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <field name="state" invisible="1"/>
+                <group name="main" invisible="state == 'done'">
+                    <field name="programme_id"/>
+                    <field name="file" filename="filename"/>
+                    <field name="filename" invisible="1"/>
+                    <field name="update_existing"/>
+                    <div class="text-muted" colspan="2">
+                        Columns: Name, Admission No, Class, Division, Gender (Male/Female).
+                    </div>
+                </group>
+                <group name="result_group" invisible="state != 'done'">
+                    <field name="result" nolabel="1" colspan="2"/>
+                </group>
+                <footer>
+                    <button name="action_import" type="object" string="Import" class="btn-primary"
+                            invisible="state == 'done'"/>
+                    <button name="action_download_template" type="object" string="Download Template"
+                            invisible="state == 'done'"/>
+                    <button string="Close" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

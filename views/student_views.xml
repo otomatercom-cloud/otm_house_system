@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_otm_house_student_list" model="ir.ui.view">
+        <field name="name">otm.house.student.list</field>
+        <field name="model">otm.house.student</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="photo" widget="image" options="{'size': [32, 32]}"/>
+                <field name="name"/>
+                <field name="admission_no"/>
+                <field name="class_name"/>
+                <field name="division"/>
+                <field name="gender"/>
+                <field name="programme_id" optional="hide"/>
+                <field name="house_id"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_otm_house_student_form" model="ir.ui.view">
+        <field name="name">otm.house.student.form</field>
+        <field name="model">otm.house.student</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <field name="photo" widget="image" class="oe_avatar"/>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <group name="main">
+                        <group name="left">
+                            <field name="programme_id"/>
+                            <field name="house_id"/>
+                            <field name="admission_no"/>
+                        </group>
+                        <group name="right">
+                            <field name="class_name"/>
+                            <field name="division"/>
+                            <field name="gender"/>
+                            <field name="is_captain"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_otm_house_student_search" model="ir.ui.view">
+        <field name="name">otm.house.student.search</field>
+        <field name="model">otm.house.student</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('admission_no', 'ilike', self)]"/>
+                <field name="class_name"/>
+                <field name="house_id"/>
+                <filter name="no_house" string="No House" domain="[('house_id', '=', False)]"/>
+                <filter name="boys" string="Boys" domain="[('gender', '=', 'male')]"/>
+                <filter name="girls" string="Girls" domain="[('gender', '=', 'female')]"/>
+                <separator/>
+                <group>
+                    <filter name="group_house" string="House" context="{'group_by': 'house_id'}"/>
+                    <filter name="group_class" string="Class" context="{'group_by': 'class_name'}"/>
+                    <filter name="group_gender" string="Gender" context="{'group_by': 'gender'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_otm_house_student" model="ir.actions.act_window">
+        <field name="name">Students</field>
+        <field name="res_model">otm.house.student</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

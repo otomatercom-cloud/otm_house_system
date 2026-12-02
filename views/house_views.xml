@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_otm_house_list" model="ir.ui.view">
+        <field name="name">otm.house.list</field>
+        <field name="model">otm.house</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="programme_id"/>
+                <field name="name"/>
+                <field name="code"/>
+                <field name="color" widget="color"/>
+                <field name="captain_id"/>
+                <field name="student_count"/>
+                <field name="boys_count"/>
+                <field name="girls_count"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_otm_house_form" model="ir.ui.view">
+        <field name="name">otm.house.form</field>
+        <field name="model">otm.house</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_members" type="object" class="oe_stat_button" icon="fa-users">
+                            <field name="student_count" widget="statinfo" string="Members"/>
+                        </button>
+                    </div>
+                    <field name="logo" widget="image" class="oe_avatar"/>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="e.g. Phoenix"/></h1>
+                    </div>
+                    <group name="main">
+                        <group name="left">
+                            <field name="programme_id"/>
+                            <field name="code"/>
+                            <field name="color" widget="color"/>
+                            <field name="sequence"/>
+                        </group>
+                        <group name="right">
+                            <field name="motto"/>
+                            <field name="captain_id"/>
+                            <field name="boys_count"/>
+                            <field name="girls_count"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="About" name="page_about">
+                            <field name="description"/>
+                        </page>
+                        <page string="Members" name="page_members">
+                            <field name="student_ids" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="class_name"/>
+                                    <field name="division"/>
+                                    <field name="gender"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_otm_house_kanban" model="ir.ui.view">
+        <field name="name">otm.house.kanban</field>
+        <field name="model">otm.house</field>
+        <field name="arch" type="xml">
+            <kanban>
+                <field name="name"/>
+                <field name="color"/>
+                <field name="student_count"/>
+                <field name="boys_count"/>
+                <field name="girls_count"/>
+                <field name="motto"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex align-items-center">
+                            <div class="me-3">
+                                <field name="logo" widget="image" options="{'size': [64, 64]}"/>
+                            </div>
+                            <div class="flex-grow-1">
+                                <div class="fw-bold fs-4"><field name="name"/></div>
+                                <div class="text-muted"><field name="motto"/></div>
+                                <div>
+                                    <span class="badge text-bg-primary me-1"><field name="student_count"/> students</span>
+                                    <span class="badge text-bg-info me-1"><field name="boys_count"/> boys</span>
+                                    <span class="badge text-bg-warning"><field name="girls_count"/> girls</span>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="action_otm_house" model="ir.actions.act_window">
+        <field name="name">Houses</field>
+        <field name="res_model">otm.house</field>
+        <field name="view_mode">kanban,list,form</field>
+    </record>
+</odoo>

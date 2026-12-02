@@ -1,0 +1,23 @@
+{
+    "name": "Otomater House System",
+    "summary": "School houses, equal student distribution (shuffle), house-wise student gallery API",
+    "version": "19.0.1.0.0",
+    "category": "Customizations",
+    "author": "Otomater",
+    "website": "https://otomater.com",
+    "license": "OPL-1",
+    "depends": ["base", "mail"],
+    "data": [
+        "security/security.xml",
+        "security/ir.model.access.csv",
+        "views/house_views.xml",
+        "views/student_views.xml",
+        "views/programme_views.xml",
+        "wizard/import_wizard_views.xml",
+        "wizard/photo_wizard_views.xml",
+        "wizard/shuffle_wizard_views.xml",
+        "views/menus.xml",
+    ],
+    "installable": True,
+    "application": True,
+}

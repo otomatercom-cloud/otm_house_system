@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_otm_house_shuffle_wizard_form" model="ir.ui.view">
+        <field name="name">otm.house.shuffle.wizard.form</field>
+        <field name="model">otm.house.shuffle.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group name="main">
+                    <group name="left">
+                        <field name="programme_id"/>
+                        <field name="only_unassigned"/>
+                        <field name="seed"/>
+                    </group>
+                    <group name="right">
+                        <field name="balance_gender"/>
+                        <field name="balance_class"/>
+                    </group>
+                </group>
+                <group name="preview_group" invisible="not plan_json">
+                    <field name="plan_json" invisible="1"/>
+                    <field name="used_seed"/>
+                    <field name="preview_html" nolabel="1" colspan="2"/>
+                </group>
+                <footer>
+                    <button name="action_preview" type="object" string="Preview Shuffle" class="btn-secondary"/>
+                    <button name="action_apply" type="object" string="Confirm &amp; Apply" class="btn-primary"
+                            invisible="not plan_json"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,10 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_otm_house_programme_user,otm.house.programme user,model_otm_house_programme,group_house_user,1,0,0,0
+access_otm_house_programme_mgr,otm.house.programme manager,model_otm_house_programme,group_house_manager,1,1,1,1
+access_otm_house_user,otm.house user,model_otm_house,group_house_user,1,0,0,0
+access_otm_house_mgr,otm.house manager,model_otm_house,group_house_manager,1,1,1,1
+access_otm_house_student_user,otm.house.student user,model_otm_house_student,group_house_user,1,0,0,0
+access_otm_house_student_mgr,otm.house.student manager,model_otm_house_student,group_house_manager,1,1,1,1
+access_otm_house_import_wizard,otm.house.import.wizard,model_otm_house_import_wizard,group_house_manager,1,1,1,1
+access_otm_house_photo_wizard,otm.house.photo.wizard,model_otm_house_photo_wizard,group_house_manager,1,1,1,1
+access_otm_house_shuffle_wizard,otm.house.shuffle.wizard,model_otm_house_shuffle_wizard,group_house_manager,1,1,1,1

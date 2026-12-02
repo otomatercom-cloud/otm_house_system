@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_otm_house_root" name="Houses" sequence="60"
+              groups="otm_house_system.group_house_user"/>
+    <menuitem id="menu_otm_house_programme" name="Programmes" parent="menu_otm_house_root"
+              action="action_otm_house_programme" sequence="10"/>
+    <menuitem id="menu_otm_house_house" name="Houses" parent="menu_otm_house_root"
+              action="action_otm_house" sequence="20"/>
+    <menuitem id="menu_otm_house_student" name="Students" parent="menu_otm_house_root"
+              action="action_otm_house_student" sequence="30"/>
+</odoo>

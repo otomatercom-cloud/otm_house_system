@@ -1,0 +1,183 @@
+import json
+import random
+
+from odoo import _, api, fields, models
+from odoo.exceptions import UserError
+
+
+class OtmHouseProgramme(models.Model):
+    _name = "otm.house.programme"
+    _description = "House Programme"
+    _inherit = ["mail.thread"]
+    _order = "id desc"
+
+    name = fields.Char(string="Programme", required=True, tracking=True)
+    academic_year = fields.Char(string="Academic Year", tracking=True)
+    description = fields.Text(string="About")
+    state = fields.Selection(
+        [("draft", "Draft"), ("shuffled", "Distributed"), ("locked", "Locked")],
+        string="Status", default="draft", required=True, tracking=True, index=True)
+    visibility = fields.Selection(
+        [("public", "Public"), ("login", "Login Required"), ("hidden", "Hidden")],
+        string="Website Visibility", default="public", required=True, tracking=True)
+    show_photos = fields.Boolean(string="Show Student Photos", default=True)
+    show_admission_no = fields.Boolean(string="Show Admission No", default=False)
+    house_ids = fields.One2many("otm.house", "programme_id", string="Houses")
+    student_ids = fields.One2many("otm.house.student", "programme_id", string="Students List")
+    house_count = fields.Integer(compute="_compute_counts", string="No. of Houses")
+    student_count = fields.Integer(compute="_compute_counts", string="No. of Students")
+    unassigned_count = fields.Integer(compute="_compute_counts", string="Unassigned")
+    shuffle_count = fields.Integer(string="Shuffle Runs", readonly=True, default=0)
+    last_shuffled_on = fields.Datetime(string="Last Shuffled", readonly=True)
+    last_seed = fields.Char(string="Last Seed", readonly=True)
+    company_id = fields.Many2one("res.company", default=lambda s: s.env.company)
+
+    @api.depends("house_ids", "student_ids", "student_ids.house_id")
+    def _compute_counts(self):
+        for rec in self:
+            rec.house_count = len(rec.house_ids)
+            rec.student_count = len(rec.student_ids)
+            rec.unassigned_count = len(rec.student_ids.filtered(lambda s: not s.house_id))
+
+    # ---- actions -------------------------------------------------------
+    def _check_unlocked(self):
+        for rec in self:
+            if rec.state == "locked":
+                raise UserError(_("Programme '%s' is locked. Unlock it first.", rec.name))
+
+    def action_open_import(self):
+        self.ensure_one()
+        self._check_unlocked()
+        return self._wizard_action("otm.house.import.wizard", _("Import Students (Excel)"))
+
+    def action_open_photos(self):
+        self.ensure_one()
+        return self._wizard_action("otm.house.photo.wizard", _("Upload Photos (ZIP)"))
+
+    def action_open_shuffle(self):
+        self.ensure_one()
+        self._check_unlocked()
+        if len(self.house_ids) < 2:
+            raise UserError(_("Create at least 2 houses before shuffling."))
+        if not self.student_ids:
+            raise UserError(_("Import the student list first."))
+        return self._wizard_action("otm.house.shuffle.wizard", _("Shuffle & Distribute"))
+
+    def _wizard_action(self, model, title):
+        return {
+            "type": "ir.actions.act_window", "name": title, "res_model": model,
+            "view_mode": "form", "target": "new",
+            "context": {"default_programme_id": self.id},
+        }
+
+    def action_lock(self):
+        for rec in self:
+            if rec.unassigned_count:
+                raise UserError(_("%s students are still without a house.", rec.unassigned_count))
+            rec.state = "locked"
+
+    def action_unlock(self):
+        self.write({"state": "shuffled"})
+
+    def action_reset_assignments(self):
+        self._check_unlocked()
+        self.student_ids.write({"house_id": False})
+        self.house_ids.write({"captain_id": False})
+        self.write({"state": "draft"})
+
+    def action_view_students(self):
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window", "name": _("Students"),
+            "res_model": "otm.house.student", "view_mode": "list,form",
+            "domain": [("programme_id", "=", self.id)],
+            "context": {"default_programme_id": self.id},
+        }
+
+    def action_view_houses(self):
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window", "name": _("Houses"),
+            "res_model": "otm.house", "view_mode": "kanban,list,form",
+            "domain": [("programme_id", "=", self.id)],
+            "context": {"default_programme_id": self.id},
+        }
+
+    # ---- shuffle engine ------------------------------------------------
+    def _build_plan(self, only_unassigned=False, balance_gender=True,
+                    balance_class=True, seed=None):
+        """Return {student_id: house_id}. Totals stay within +-1 across houses;
+        gender / class strata are balanced as far as possible."""
+        self.ensure_one()
+        houses = self.house_ids.sorted("sequence")
+        if len(houses) < 2:
+            raise UserError(_("Create at least 2 houses first."))
+        seed = seed or str(random.SystemRandom().randint(100000, 999999))
+        rng = random.Random(seed)
+        students = self.student_ids
+        total = {h.id: 0 for h in houses}
+        strata_count = {h.id: {} for h in houses}
+
+        def stratum(s):
+            return (
+                (s.class_name or "") if balance_class else "",
+                (s.gender or "") if balance_gender else "",
+            )
+
+        pool = students
+        if only_unassigned:
+            pool = students.filtered(lambda s: not s.house_id)
+            for s in students - pool:
+                if s.house_id.id in total:
+                    total[s.house_id.id] += 1
+                    k = stratum(s)
+                    strata_count[s.house_id.id][k] = strata_count[s.house_id.id].get(k, 0) + 1
+
+        groups = {}
+        for s in pool:
+            groups.setdefault(stratum(s), []).append(s)
+        keys = list(groups)
+        rng.shuffle(keys)
+        plan = {}
+        for k in keys:
+            members = groups[k]
+            rng.shuffle(members)
+            for s in members:
+                best = min(
+                    houses.ids,
+                    key=lambda hid: (total[hid], strata_count[hid].get(k, 0), rng.random()),
+                )
+                plan[s.id] = best
+                total[best] += 1
+                strata_count[best][k] = strata_count[best].get(k, 0) + 1
+        return plan, seed
+
+    def _apply_plan(self, plan, seed):
+        self.ensure_one()
+        self._check_unlocked()
+        by_house = {}
+        for sid, hid in plan.items():
+            by_house.setdefault(hid, []).append(sid)
+        Student = self.env["otm.house.student"]
+        for hid, sids in by_house.items():
+            Student.browse(sids).write({"house_id": hid})
+        # captain must still belong to his house
+        for house in self.house_ids:
+            if house.captain_id and house.captain_id.house_id != house:
+                house.captain_id = False
+        self.write({
+            "state": "shuffled",
+            "shuffle_count": self.shuffle_count + 1,
+            "last_shuffled_on": fields.Datetime.now(),
+            "last_seed": seed,
+        })
+        self.message_post(body=_("Students distributed into %(h)s houses (seed %(s)s).",
+                                 h=len(self.house_ids), s=seed))
+
+    @staticmethod
+    def _plan_to_json(plan):
+        return json.dumps({str(k): v for k, v in plan.items()})
+
+    @staticmethod
+    def _plan_from_json(txt):
+        return {int(k): v for k, v in json.loads(txt or "{}").items()}
