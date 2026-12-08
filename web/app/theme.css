@@ -239,3 +239,24 @@ h1, h2, h3 { font-family: var(--font-head); }
   .ev-main, .ev-detail { flex-basis: 100%; order: 5; }
   .house-hero { padding-bottom: 36px; }
 }
+
+/* ---- mobile header: brand + bell on one row, scrollable tab strip below ---- */
+@media (max-width: 720px) {
+  .nav { position: sticky; top: 0; z-index: 50; display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center; gap: 0; padding: 10px 0 0; background: rgba(255,255,255,.96); backdrop-filter: blur(8px); }
+  .brand { min-width: 0; gap: 10px; padding-left: 16px; }
+  .brand .crest { width: 36px; height: 36px; font-size: 18px; border-radius: 9px; }
+  .brand-logo { height: 34px; }
+  .brand .bt { min-width: 0; }
+  .brand .bt b { font-size: 15.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .brand .bt small { display: none; }
+  .bell-wrap { order: 0; margin: 0; grid-column: 2; grid-row: 1; padding-right: 16px; }
+  .bell { width: 40px; height: 40px; border-radius: 10px; }
+  .nav nav { grid-column: 1 / -1; grid-row: 2; order: 0; display: flex; flex-wrap: nowrap; gap: 24px; overflow-x: auto;
+    margin: 10px 0 0; padding: 0 16px; border-top: 1px solid var(--line); scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding: 0 16px; }
+  .nav nav::-webkit-scrollbar { display: none; }
+  .nav nav a, .nav nav a.active { flex: none; padding: 12px 0 10px; border-radius: 0; background: none; font-size: 14.5px;
+    border-bottom: 2px solid transparent; scroll-snap-align: start; }
+  .nav nav a.active { color: var(--navy); border-bottom-color: var(--navy); }
+  .bell-panel { top: 56px; }
+}
