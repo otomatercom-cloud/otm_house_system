@@ -221,3 +221,41 @@ main { min-height: 70vh; }
   width: 48px; height: 48px; font-size: 30px; cursor: pointer; }
 .lb-x { top: 16px; right: 16px; } .lb-n.prev { left: 16px; } .lb-n.next { right: 16px; }
 .lb-c { position: absolute; bottom: 14px; color: #cbd5e1; font-size: 14px; }
+
+/* ---- mobile ---- */
+html { -webkit-text-size-adjust: 100%; }
+img { max-width: 100%; }
+@media (max-width: 720px) {
+  .nav { flex-wrap: wrap; row-gap: 8px; padding: 10px 14px; }
+  .nav nav { order: 3; width: 100%; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
+    margin: 0 -14px; padding: 2px 14px 4px; -webkit-overflow-scrolling: touch; }
+  .nav nav::-webkit-scrollbar { display: none; }
+  .nav nav a { flex: none; padding: 7px 14px; border-radius: 99px; background: #f1f5f9; font-size: 14px; }
+  .hero { padding: 36px 16px 24px; }
+  .lead { font-size: 16px; }
+  .chips { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; padding: 4px 16px; margin: 12px -16px 0;
+    scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chips .chip { flex: none; white-space: nowrap; }
+  .chips.pager { flex-wrap: wrap; justify-content: center; overflow: visible; }
+  .section { padding: 4px 14px 24px; }
+  .grid.houses { grid-template-columns: 1fr; padding: 0 14px; }
+  .board { padding: 0 12px 20px; }
+  .board-row { gap: 10px; padding: 12px; flex-wrap: wrap; }
+  .board-rank { font-size: 26px; width: 36px; }
+  .board-main { flex-basis: 100%; order: 5; }
+  .board-top { font-size: 18px; }
+  .board-pts { margin-left: auto; }
+  .event-row { flex-wrap: wrap; gap: 8px 10px; padding: 12px; }
+  .ev-time { width: auto; }
+  .ev-main { flex-basis: 100%; order: 5; }
+  .state-pill { margin-left: auto; }
+  .grid.events, .grid.albums { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .gallery-grid { columns: 2; column-gap: 8px; }
+  .g-item { margin-bottom: 8px; border-radius: 10px; }
+  .podium { grid-template-columns: 1fr; }
+  .podium-card.p1 { transform: none; }
+  .lb-n { width: 40px; height: 40px; font-size: 24px; } .lb-n.prev { left: 6px; } .lb-n.next { right: 6px; }
+  .hero-stats { gap: 22px; }
+}
+@media (max-width: 380px) { .grid.events, .grid.albums { grid-template-columns: 1fr; } }
