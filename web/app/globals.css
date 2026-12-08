@@ -259,3 +259,6 @@ img { max-width: 100%; }
   .hero-stats { gap: 22px; }
 }
 @media (max-width: 380px) { .grid.events, .grid.albums { grid-template-columns: 1fr; } }
+
+.brand-logo { height: 38px; width: auto; max-width: 160px; object-fit: contain; display: block; }
+@media (max-width: 720px) { .brand-logo { height: 32px; } }

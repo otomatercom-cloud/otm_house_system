@@ -3,6 +3,8 @@ import Link from "next/link";
 import "./globals.css";
 
 const SCHOOL = process.env.NEXT_PUBLIC_SCHOOL_NAME || "School";
+// Put the logo file in web/public (e.g. logo.png) and set NEXT_PUBLIC_SCHOOL_LOGO=/logo.png
+const LOGO = process.env.NEXT_PUBLIC_SCHOOL_LOGO || "";
 
 export const metadata: Metadata = {
   title: { default: `Houses | ${SCHOOL}`, template: `%s | ${SCHOOL}` },
@@ -14,7 +16,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body>
         <header className="nav">
-          <Link href="/" className="brand"><span className="dot" />{SCHOOL}</Link>
+          <Link href="/" className="brand">{LOGO ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={LOGO} alt={SCHOOL} className="brand-logo" />
+          ) : <span className="dot" />}{SCHOOL}</Link>
           <nav><Link href="/">Houses</Link><Link href="/events">Events</Link><Link href="/leaderboard">Leaderboard</Link><Link href="/gallery">Gallery</Link><Link href="/elections">Elections</Link></nav>
         </header>
         <main>{children}</main>
