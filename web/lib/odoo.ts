@@ -100,3 +100,10 @@ export type BoardRow = HouseBrief & {
 export type GalleryCategory = { id: number; name: string; emoji: string; count: number; cover: string; programme: string };
 export type GalleryPhoto = { id: number; name: string };
 export function gimgSrc(id: number, w = 600) { return `/api/gimg/${id}?w=${w}`; }
+
+// ---- news & notifications ----
+export type NewsItem = {
+  id: number; title: string; kind: "news" | "notice"; level: "info" | "success" | "warning" | "urgent";
+  summary: string; link: string; pinned: boolean; banner: boolean; image: string; date: string; ts: number; body?: string;
+};
+export function nimgSrc(id: number, w = 800) { return `/api/nimg/${id}?w=${w}`; }

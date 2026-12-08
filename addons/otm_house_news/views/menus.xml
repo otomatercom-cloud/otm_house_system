@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_otm_news" name="News &amp; Notifications" parent="otm_house_system.menu_otm_house_root"
+              action="action_otm_news" sequence="60"/>
+</odoo>

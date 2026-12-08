@@ -47,3 +47,9 @@ System parameters (Settings → Technical → System Parameters):
 - `otm_house_gallery.google_api_key` — Google API key with Drive API enabled (required for Google Drive)
 - `otm_house_gallery.onedrive_token` — only for OneDrive for Business / SharePoint links (personal OneDrive needs none)
 Website: `/gallery` (albums), `/gallery?c=<id>` (masonry grid + lightbox, 48 per page).
+
+## News & notifications (`otm_house_news`)
+Odoo: **Houses → News & Notifications**. Two kinds: *News* (article with image + full story) and *Notification* (short alert).
+Levels: Info / Good news / Important / Urgent. Options: pin, **show as top banner**, publish date, auto-expiry, optional link
+(e.g. `/leaderboard`), optional programme. Website: bell icon in header (unread badge, refreshes every 60s), dismissible
+banner, `/news` list and `/news/[id]` article pages. Story HTML is sanitised by Odoo.
