@@ -3,7 +3,7 @@ import { odooGet } from "@/lib/odoo";
 
 export const metadata = { title: "Elections" };
 const LABEL: Record<string, string> = {
-  nomination: "Nominations open", voting: "Voting in progress", closed: "Counting", published: "Results declared",
+  nomination: "Nominations open", voting: "Voting in progress", closed: "Counting", published: "Results published",
 };
 
 export default async function Elections() {
@@ -13,19 +13,23 @@ export default async function Elections() {
   const list = res.data.elections;
   return (
     <>
-      <section className="hero"><p className="eyebrow">Student Council</p><h1>Elections</h1>
-        <p className="lead">Meet the candidates and see who leads our houses.</p></section>
-      <section className="grid houses">
+      <section className="hero">
+        <p className="eyebrow">Student Council</p>
+        <h1>Elections</h1>
+        <p className="lead">Meet the candidates and see who leads our houses.</p>
+      </section>
+      <section className="block">
         {list.length === 0 && <div className="center-box"><p>No election has been announced yet.</p></div>}
-        {list.map((e) => (
-          <Link key={e.id} href={`/elections/${e.id}`} className="house-card" style={{ ["--c" as string]: "#1d4ed8" }}>
-            <div className="house-band" />
-            <h2>{e.name}</h2>
-            <p className="motto">{e.programme}{e.date ? ` · ${e.date}` : ""}</p>
-            <span className={`state-pill ${e.state}`}>{LABEL[e.state] || e.state}</span>
-            <span className="cta">View →</span>
-          </Link>
-        ))}
+        <div className="el-grid">
+          {list.map((e) => (
+            <Link key={e.id} href={`/elections/${e.id}`} className="el-card">
+              <span className={`st-pill ${e.state}`}>{LABEL[e.state] || e.state}</span>
+              <h2>{e.name}</h2>
+              <p>{e.programme}{e.date ? ` · ${e.date}` : ""}</p>
+              <span className="cta">View →</span>
+            </Link>
+          ))}
+        </div>
       </section>
     </>
   );

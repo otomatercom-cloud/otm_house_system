@@ -32,26 +32,28 @@ export default async function HouseDetail({ params, searchParams }: Props) {
     p.set("page", String(n));
     return `/house/${id}?${p}`;
   };
+  const from = total ? (page - 1) * LIMIT + 1 : 0;
+  const to = Math.min(total, page * LIMIT);
   return (
     <>
       <section className="house-hero" style={{ ["--c" as string]: house.color }}>
         <Link href="/" className="back">← All houses</Link>
         <div className="house-hero-row">
-          <HouseLogo src={house.logo} name={house.name} color="rgba(255,255,255,.18)" height={128} />
+          <HouseLogo src={house.logo} name={house.name} color="rgba(255,255,255,.18)" height={112} />
           <div>
             <p className="eyebrow light">{programme.name}</p>
             <h1>{house.name}</h1>
             {house.motto && <p className="lead light">“{house.motto}”</p>}
             <div className="hero-stats light">
-              <div><b>{house.student_count}</b><span>Students</span></div>
-              <div><b>{house.boys}</b><span>Boys</span></div>
-              <div><b>{house.girls}</b><span>Girls</span></div>
+              <div><b>{house.student_count}</b><span>students</span></div>
+              <div><b>{house.boys}</b><span>boys</span></div>
+              <div><b>{house.girls}</b><span>girls</span></div>
             </div>
           </div>
           {house.captain && (
             <div className="captain-card">
-              <Avatar src={house.captain.photo} name={house.captain.name} color="rgba(255,255,255,.25)" size={72} />
-              <div><small>House Captain</small><b>{house.captain.name}</b>
+              <Avatar src={house.captain.photo} name={house.captain.name} color="rgba(255,255,255,.25)" size={52} />
+              <div><small>House captain</small><b>{house.captain.name}</b>
                 {house.captain.class_name && <small>{house.captain.class_name}</small>}</div>
             </div>
           )}
@@ -59,14 +61,15 @@ export default async function HouseDetail({ params, searchParams }: Props) {
       </section>
       <section className="content" style={{ ["--c" as string]: house.color }}>
         <Suspense><FilterBar classes={classes} color={house.color} /></Suspense>
-        <p className="count">{total} student{total === 1 ? "" : "s"}</p>
+        <p className="count">{total ? `Showing ${from}–${to} of ${total} student${total === 1 ? "" : "s"}` : "0 students"}</p>
         {students.length ? (
           <div className="grid students">
             {students.map((s) => (
               <article key={s.id} className="student-card">
-                <Avatar src={s.photo} name={s.name} color={house.color} size={120} />
-                <h3>{s.name}{s.is_captain && <span className="badge">C</span>}</h3>
-                <p>{[s.class_name && s.class_name, s.division].filter(Boolean).join(" · ")}</p>
+                <Avatar src={s.photo} name={s.name} color={house.color} size={72} />
+                <h3>{s.name}</h3>
+                <p>{[s.class_name, s.division].filter(Boolean).join(" · ")}</p>
+                {s.is_captain && <span className="badge">Captain</span>}
                 {s.admission_no && <small>{s.admission_no}</small>}
               </article>
             ))}
@@ -75,7 +78,7 @@ export default async function HouseDetail({ params, searchParams }: Props) {
         {pages > 1 && (
           <nav className="pager" aria-label="Pagination">
             {page > 1 && <Link className="btn" href={link(page - 1)}>← Previous</Link>}
-            <span>Page {page} of {pages}</span>
+            <span>Page <b>{page}</b> of {pages}</span>
             {page < pages && <Link className="btn" href={link(page + 1)}>Next →</Link>}
           </nav>
         )}

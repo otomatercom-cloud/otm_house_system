@@ -26,26 +26,33 @@ export default function FilterBar({ classes, color }: { classes: string[]; color
   }, [q]);
 
   const chip = (active: boolean) => ({
-    background: active ? color : "transparent", color: active ? "#fff" : "inherit",
+    background: active ? color : "#fff", color: active ? "#fff" : "inherit",
     borderColor: active ? color : undefined,
   });
 
   return (
     <div className="filters">
-      <input className="search" placeholder="Search student name…" value={q}
-        onChange={(e) => setQ(e.target.value)} aria-label="Search students" />
-      <div className="chips" role="group" aria-label="Class">
-        <button className="chip" style={chip(!cls)} onClick={() => push({ class_name: "" })}>All courses</button>
-        {classes.map((c) => (
-          <button key={c} className="chip" style={chip(cls === c)} onClick={() => push({ class_name: c })}>
-            {c}
-          </button>
-        ))}
+      <div className="fgroup grow">
+        <label className="flabel" htmlFor="student-q">Search students</label>
+        <input id="student-q" className="search" type="search" placeholder="Name or class" value={q}
+          onChange={(e) => setQ(e.target.value)} />
       </div>
-      <div className="chips" role="group" aria-label="Gender">
-        {[["", "All"], ["male", "Boys"], ["female", "Girls"]].map(([v, l]) => (
-          <button key={v} className="chip" style={chip(gender === v)} onClick={() => push({ gender: v })}>{l}</button>
-        ))}
+      <div className="fgroup">
+        <span className="flabel">Class</span>
+        <div className="chips" role="group" aria-label="Class">
+          <button className="chip" style={chip(!cls)} onClick={() => push({ class_name: "" })}>All</button>
+          {classes.map((c) => (
+            <button key={c} className="chip" style={chip(cls === c)} onClick={() => push({ class_name: c })}>{c}</button>
+          ))}
+        </div>
+      </div>
+      <div className="fgroup">
+        <span className="flabel">Gender</span>
+        <div className="chips" role="group" aria-label="Gender">
+          {[["", "All"], ["male", "Boys"], ["female", "Girls"]].map(([v, l]) => (
+            <button key={v} className="chip" style={chip(gender === v)} onClick={() => push({ gender: v })}>{l}</button>
+          ))}
+        </div>
       </div>
     </div>
   );
