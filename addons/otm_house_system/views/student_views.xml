@@ -13,6 +13,9 @@
                 <field name="gender"/>
                 <field name="programme_id" optional="hide"/>
                 <field name="house_id"/>
+                <field name="previous_house_id" optional="show"/>
+                <field name="assigned_on" optional="show"/>
+                <field name="shuffle_no" optional="hide"/>
             </list>
         </field>
     </record>
@@ -51,12 +54,14 @@
                 <field name="name" filter_domain="['|', ('name', 'ilike', self), ('admission_no', 'ilike', self)]"/>
                 <field name="class_name"/>
                 <field name="house_id"/>
+                <filter name="moved" string="Moved by a shuffle" domain="[('previous_house_id', '!=', False)]"/>
                 <filter name="no_house" string="No House" domain="[('house_id', '=', False)]"/>
                 <filter name="boys" string="Boys" domain="[('gender', '=', 'male')]"/>
                 <filter name="girls" string="Girls" domain="[('gender', '=', 'female')]"/>
                 <separator/>
                 <group>
                     <filter name="group_house" string="House" context="{'group_by': 'house_id'}"/>
+                    <filter name="group_shuffle" string="Shuffle #" context="{'group_by': 'shuffle_no'}"/>
                     <filter name="group_class" string="Class" context="{'group_by': 'class_name'}"/>
                     <filter name="group_gender" string="Gender" context="{'group_by': 'gender'}"/>
                 </group>

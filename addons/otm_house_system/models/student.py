@@ -18,6 +18,12 @@ class OtmHouseStudent(models.Model):
     house_id = fields.Many2one("otm.house", string="House", index=True,
                                domain="[('programme_id', '=', programme_id)]",
                                ondelete="set null")
+    previous_house_id = fields.Many2one("otm.house", string="Previous House", readonly=True,
+                                        help="House before the last change by a shuffle.")
+    assigned_on = fields.Datetime(string="Assigned On", readonly=True,
+                                  help="When the shuffle last placed/moved this student.")
+    shuffle_no = fields.Integer(string="Shuffle #", readonly=True,
+                                help="Number of the shuffle that last placed/moved this student.")
     house_color = fields.Char(related="house_id.color", string="House Colour")
     is_captain = fields.Boolean(compute="_compute_is_captain", string="Captain")
 

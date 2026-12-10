@@ -85,6 +85,16 @@ class OtmHouseProgramme(models.Model):
         self.house_ids.write({"captain_id": False})
         self.write({"state": "draft"})
 
+    def action_view_last_shuffle(self):
+        """Students placed or moved by the most recent shuffle."""
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window", "name": _("Assigned in last shuffle"),
+            "res_model": "otm.house.student", "view_mode": "list,form",
+            "domain": [("programme_id", "=", self.id), ("shuffle_no", "=", self.shuffle_count)],
+            "context": {"default_programme_id": self.id, "search_default_group_house": 1},
+        }
+
     def action_view_students(self):
         self.ensure_one()
         return {
@@ -159,12 +169,17 @@ class OtmHouseProgramme(models.Model):
     def _apply_plan(self, plan, seed):
         self.ensure_one()
         self._check_unlocked()
-        by_house = {}
-        for sid, hid in plan.items():
-            by_house.setdefault(hid, []).append(sid)
         Student = self.env["otm.house.student"]
-        for hid, sids in by_house.items():
-            Student.browse(sids).write({"house_id": hid})
+        run = self.shuffle_count + 1
+        now = fields.Datetime.now()
+        groups = {}  # (new house, old house) -> students that actually change
+        for stu in Student.browse(list(plan)):
+            hid = plan[stu.id]
+            if stu.house_id.id != hid:  # untouched students keep their original stamp
+                groups.setdefault((hid, stu.house_id.id), []).append(stu.id)
+        for (hid, old), sids in groups.items():
+            Student.browse(sids).write({"house_id": hid, "previous_house_id": old or False,
+                                        "assigned_on": now, "shuffle_no": run})
         # captain must still belong to his house
         for house in self.house_ids:
             if house.captain_id and house.captain_id.house_id != house:

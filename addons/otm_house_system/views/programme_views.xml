@@ -43,6 +43,11 @@
                         <button name="action_view_students" type="object" class="oe_stat_button" icon="fa-users">
                             <field name="student_count" widget="statinfo" string="Students"/>
                         </button>
+                        <button name="action_view_last_shuffle" type="object" class="oe_stat_button" icon="fa-random"
+                                invisible="shuffle_count == 0">
+                            <div class="o_stat_info"><span class="o_stat_text">Last Shuffle</span>
+                                <span class="o_stat_text">Changes</span></div>
+                        </button>
                     </div>
                     <div class="oe_title">
                         <h1><field name="name" placeholder="e.g. Annual Sports Day 2026"/></h1>
