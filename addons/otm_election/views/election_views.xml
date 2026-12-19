@@ -171,6 +171,9 @@
         <field name="arch" type="xml">
             <form>
                 <header>
+                    <button name="action_delete_demo" type="object" string="Delete Demo Data" class="btn-danger"
+                            invisible="not is_demo"
+                            confirm="All DEMO elections, demo houses, demo students and demo votes will be deleted. Real data is not touched. Continue?"/>
                     <button name="action_generate_roll" type="object" string="Generate Voter Roll"
                             invisible="state in ('closed', 'published')"/>
                     <button name="action_open_nomination" type="object" string="Open Nominations" class="btn-primary"
@@ -189,6 +192,7 @@
                     <field name="state" widget="statusbar" statusbar_visible="draft,nomination,voting,closed,published"/>
                 </header>
                 <sheet>
+                    <field name="is_demo" invisible="1"/>
                     <div class="oe_button_box" name="button_box">
                         <button name="action_view_ballots" type="object" class="oe_stat_button" icon="fa-users">
                             <field name="voted_count" widget="statinfo" string="Voted"/>

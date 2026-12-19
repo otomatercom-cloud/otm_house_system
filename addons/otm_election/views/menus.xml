@@ -8,4 +8,22 @@
               action="action_otm_election_candidate" sequence="20"/>
     <menuitem id="menu_otm_election_booths" name="Booths" parent="menu_otm_election_root"
               action="action_otm_election_booth" sequence="30"/>
+    <record id="action_server_create_demo" model="ir.actions.server">
+        <field name="name">Create Demo Election</field>
+        <field name="model_id" ref="model_otm_election"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_create_demo()</field>
+    </record>
+    <record id="action_server_purge_demo" model="ir.actions.server">
+        <field name="name">Delete All Demo Data</field>
+        <field name="model_id" ref="model_otm_election"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_purge_demo()</field>
+    </record>
+    <menuitem id="menu_otm_election_demo" name="Demo / Test" parent="menu_otm_election_root" sequence="90"
+              groups="otm_election.group_election_manager"/>
+    <menuitem id="menu_otm_election_demo_create" name="Create Demo Election" parent="menu_otm_election_demo"
+              action="action_server_create_demo" sequence="10"/>
+    <menuitem id="menu_otm_election_demo_purge" name="Delete All Demo Data" parent="menu_otm_election_demo"
+              action="action_server_purge_demo" sequence="20"/>
 </odoo>

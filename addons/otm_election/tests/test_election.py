@@ -1,6 +1,6 @@
 import json
 
-from odoo.tests import HttpCase, tagged
+from odoo.tests import HttpCase, TransactionCase, tagged
 
 
 @tagged("post_install", "-at_install")
@@ -142,3 +142,25 @@ class TestElection(HttpCase):
         el.action_generate_roll()
         with self.assertRaises(Exception):
             el.action_start_voting()  # BlueT has no candidate
+
+
+@tagged("post_install", "-at_install", "otm_election")
+class TestElectionDemo(TransactionCase):
+    def test_demo_create_and_purge(self):
+        real = self.env["otm.house.programme"].create({"name": "REAL", "state": "shuffled"})
+        Election = self.env["otm.election"]
+        act = Election.action_create_demo()
+        e = Election.browse(act["res_id"])
+        self.assertTrue(e.is_demo and e.programme_id.is_demo)
+        self.assertEqual((e.state, e.voter_count, len(e.booth_ids)), ("voting", 30, 1))
+        # cast a vote so purge has to remove votes too
+        ballot = e.ballot_ids[0]
+        post = e.post_ids[0]
+        self.env["otm.election.vote"].sudo().create({
+            "election_id": e.id, "post_id": post.id, "candidate_id": post.candidate_ids[0].id})
+        ballot.sudo().write({"state": "voted"})
+        Election.action_purge_demo()
+        self.assertFalse(Election.search([("is_demo", "=", True)]))
+        self.assertFalse(self.env["otm.house.programme"].search([("is_demo", "=", True)]))
+        self.assertFalse(self.env["otm.house.student"].search([("admission_no", "like", "DEMO")]))
+        self.assertTrue(real.exists())
