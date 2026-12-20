@@ -314,3 +314,5 @@ img { max-width: 100%; }
 .waiting h1 { font-size: 44px; margin: 22px 0 8px; }
 .waiting .pulse { width: 84px; height: 84px; border-radius: 50%; margin: 0 auto; background: #22c55e; animation: otmpulse 1.6s ease-in-out infinite; }
 @keyframes otmpulse { 0%,100% { transform: scale(.8); opacity: .5 } 50% { transform: scale(1.1); opacity: 1 } }
+.test-banner { background: #f59e0b; color: #111827; text-align: center; font-weight: 800; letter-spacing: .06em; padding: 6px 10px; font-size: 13px; }
+.test-banner.off { background: #dc2626; color: #fff; }

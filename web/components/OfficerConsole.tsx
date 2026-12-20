@@ -29,14 +29,15 @@ export default function OfficerConsole() {
   const [tot, setTot] = useState<Totals>({ voters: 0, voted: 0 });
   const [err, setErr] = useState("");
   const [ready, setReady] = useState(false);
+  const [isTest, setIsTest] = useState(false);
 
   const expire = useCallback(() => { sessionStorage.removeItem(SK + eid); setSession(""); }, [eid]);
 
   const refresh = useCallback(async (s: string) => {
     const { status, json } = await call("state", { election_id: eid, session: s });
     if (status === 401) return expire();
-    if (json.ok) { setBooths(json.booths); setTot(json.election); setName(json.election.name); setErr(""); }
-    else setErr(json.error || "Error");
+    if (json.ok) { setBooths(json.booths); setTot(json.election); setName(json.election.name); setIsTest(!!json.election.is_test); setErr(""); }
+    else if (status === 403 || status === 409) setErr(json.error || "Error");
   }, [eid, expire]);
 
   useEffect(() => {
@@ -57,6 +58,7 @@ export default function OfficerConsole() {
 
   return (
     <div className="booth">
+      {isTest && <div className="test-banner">TEST MODE: votes here are not real</div>}
       <header className="booth-head">
         <div><b>{name || "Officer Console"}</b><br />
           <small>{session ? `${tot.voted}/${tot.voters} voted` : "Election officer"}</small></div>

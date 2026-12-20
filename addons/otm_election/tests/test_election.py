@@ -261,6 +261,16 @@ class TestElectionTestCopy(HttpCase):
         self.assertTrue(user.has_group("otm_election.group_election_volunteer"))
         seen = Election.with_user(user).search([])
         self.assertEqual(seen, copy)
+        # the volunteer can open the test copy form (no AccessError on hidden manager-only fields)
+        views = Election.with_user(user).get_views([(False, "form")])["views"]["form"]
+        spec = {f: {} for f in views["models"]["otm.election"] if f in views["fields"]} if "fields" in views else {}
+        names = [n for n in Election.with_user(user)._fields if n not in
+                 ("officer_pin", "officer_pin_hash", "officer_failed", "officer_locked_until")]
+        Election.with_user(user).browse(copy.id).web_read(
+            {n: {} for n in ("name", "source_election_id", "test_pin", "post_ids", "candidate_ids",
+                             "booth_ids", "voted_count", "officer_url") if n in names} | {
+                "candidate_ids": {"fields": {"vote_count": {}, "student_id": {"fields": {"display_name": {}}}}}})
+        self.assertNotIn("volunteer_ids", views["arch"])
         # public site never lists test copies
         data = self.url_open("/otm/election/api/elections").json()
         self.assertNotIn(copy.id, [e["id"] for e in data["elections"]])

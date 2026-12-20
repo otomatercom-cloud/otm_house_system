@@ -202,7 +202,7 @@ class OtmElectionApi(http.Controller):
 
     def _booth_state(self, booth):
         e = booth.election_id
-        out = {"ok": True, "election": {"name": e.name, "state": e.state,
+        out = {"ok": True, "election": {"name": e.name, "state": e.state, "is_test": bool(e.source_election_id),
                                         "voters": e.voter_count, "voted": e.voted_count},
                "booth": booth.name, "ballot": None}
         ballot = booth.current_ballot_id
@@ -398,7 +398,8 @@ class OtmElectionApi(http.Controller):
                 raise ElectionError("Wrong PIN", 403, "pin")
             e.write({"officer_failed": 0, "officer_locked_until": False})
             exp = int(time.time()) + SESSION_HOURS * 3600
-            return {"ok": True, "session": f"{exp}.{self._esig(e, exp)}", "election": {"id": e.id, "name": e.name}}
+            return {"ok": True, "session": f"{exp}.{self._esig(e, exp)}",
+                    "election": {"id": e.id, "name": e.name, "is_test": bool(e.source_election_id)}}
         return self._run(run)
 
     @http.route("/otm/election/api/officer/state", type="http", auth="public", methods=["POST"], csrf=False)
@@ -406,7 +407,8 @@ class OtmElectionApi(http.Controller):
         def run():
             e = self._officer_election(self._body())
             return {"ok": True, "election": {"id": e.id, "name": e.name, "voters": e.voter_count,
-                                              "voted": e.voted_count}, "booths": self._officer_booths(e)}
+                                              "voted": e.voted_count, "is_test": bool(e.source_election_id)},
+                    "booths": self._officer_booths(e)}
         return self._run(run)
 
     @http.route("/otm/election/api/officer/search", type="http", auth="public", methods=["POST"], csrf=False)

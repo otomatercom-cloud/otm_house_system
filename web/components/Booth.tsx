@@ -10,7 +10,7 @@ type Voter = {
   house: { name: string; color: string } | null;
 };
 type State = {
-  ok: boolean; booth: string; election: { name: string; state: string; voters: number; voted: number };
+  ok: boolean; booth: string; election: { name: string; state: string; voters: number; voted: number; is_test?: boolean };
   ballot: { voter: Voter; posts: Post[] } | null;
 };
 
@@ -46,10 +46,14 @@ export default function Booth() {
   const [loading, setLoading] = useState(true);
   const [phase, setPhase] = useState<"main" | "done">("main");
   const [voterMode, setVoterMode] = useState(false);
+  const [offline, setOffline] = useState(false);
+  const hasBallot = !!st?.ballot;
 
   const refresh = useCallback(async (tk: string) => {
-    const { json } = await call("state", { token: tk });
-    if (json.ok) { setSt(json); setErr(""); } else { setErr(json.error || "Error"); setSt(null); }
+    const { status, json } = await call("state", { token: tk });
+    if (json.ok) { setSt(json); setErr(""); setOffline(false); }
+    else if (status === 404) { setErr(json.error || "Error"); setSt(null); }
+    else setOffline(true); // network blip / server busy: keep the screen (and any half-made selection)
     setLoading(false);
   }, []);
 
@@ -72,9 +76,10 @@ export default function Booth() {
   // Voting tablet: poll until the officer enables a student (no PIN, no officer controls here).
   useEffect(() => {
     if (!voterMode || !token || phase === "done") return;
-    const t = setInterval(() => { if (!document.hidden) refresh(token); }, 2000);
+    // 2s while waiting; 5s while a student is voting (only needed to notice an officer cancel)
+    const t = setInterval(() => { if (!document.hidden) refresh(token); }, hasBallot ? 5000 : 2000);
     return () => clearInterval(t);
-  }, [voterMode, token, phase, refresh]);
+  }, [voterMode, token, phase, refresh, hasBallot]);
 
   function lock() { sessionStorage.removeItem(SK); setSession(""); }
 
@@ -82,6 +87,8 @@ export default function Booth() {
 
   return (
     <div className="booth">
+      {st?.election.is_test && <div className="test-banner">TEST MODE: votes here are not real</div>}
+      {offline && <div className="test-banner off">Connection problem. Retrying…</div>}
       <header className="booth-head">
         <div><b>{st?.election.name || "Voting Booth"}</b><br /><small>{st ? `${st.booth} · ${st.election.voted}/${st.election.voters} voted` : ""}</small></div>
         {!voterMode && session && !st?.ballot && <button className="bt-btn ghost" onClick={lock}>Lock booth</button>}
