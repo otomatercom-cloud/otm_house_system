@@ -6,3 +6,4 @@ from . import vote
 from . import booth
 from . import demo
 from . import test_run
+from . import result

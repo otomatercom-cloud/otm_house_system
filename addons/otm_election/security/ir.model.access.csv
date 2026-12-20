@@ -17,3 +17,5 @@ access_otm_election_booth_vol,otm.election.booth volunteer,model_otm_election_bo
 access_otm_election_ballot_vol,otm.election.ballot volunteer,model_otm_election_ballot,group_election_volunteer,1,0,0,0
 access_otm_election_volunteer_mgr,otm.election.volunteer manager,model_otm_election_volunteer,group_election_manager,1,1,1,1
 access_otm_election_volunteer_user,otm.election.volunteer user,model_otm_election_volunteer,group_election_user,1,0,0,0
+access_otm_election_result_user,otm.election.result user,model_otm_election_result,group_election_user,1,0,0,0
+access_otm_election_result_mgr,otm.election.result manager,model_otm_election_result,group_election_manager,1,0,0,0

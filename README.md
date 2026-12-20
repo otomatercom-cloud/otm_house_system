@@ -66,3 +66,7 @@ banner, `/news` list and `/news/[id]` article pages. Story HTML is sanitised by 
 - On a real election (with posts and candidates) click **Create Test Copy**: a separate `TEST - <name>` election is built with the same posts, approved candidates, real voter roll and one booth per real booth, state *Voting*, random 4-digit officer PIN (shown on the form). Votes there never touch the real election; it is hidden from the public website.
 - **Volunteers** tab on the real election: name, phone, optional Odoo login. A linked user gets the group *Election Test Volunteer* = read-only, test copies only, live vote counts. Others only need the officer console link + test PIN.
 - **Delete This Test Copy** removes the copy and its test votes; the real election is untouched. Deleting a real draft election removes its copies first.
+
+## Election Results menu
+
+**Elections → Election Results**: winners with vote counts (SQL view `otm.election.result`), grouped by election and post (house posts per house). Shows closed/published real elections, and test copies live. Filters: Winners, Ties, Real / Test. Rule: top `seats` by votes win; a tie for the last seat shows *Tie*; 0 votes never wins.

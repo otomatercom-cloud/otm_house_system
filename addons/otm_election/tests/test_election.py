@@ -297,3 +297,28 @@ class TestElectionTestCopy(HttpCase):
         self.assertTrue(demo.exists())
         self.assertEqual(demo.voter_count, len(demo.ballot_ids))
         demo.is_demo = True
+
+
+@tagged("post_install", "-at_install", "otm_election")
+class TestElectionResultView(HttpCase):
+    def test_result_view_matches_candidates(self):
+        Election = self.env["otm.election"]
+        demo = Election.browse(Election.action_create_demo()["res_id"])
+        cands = demo.candidate_ids.filtered(lambda c: c.post_id.scope == "house")
+        # house votes: first candidate of the first house gets 2, second 1
+        house = cands[0].house_id
+        mine = cands.filtered(lambda c: c.house_id == house)
+        Vote = self.env["otm.election.vote"].sudo()
+        for c, n in ((mine[0], 2), (mine[1], 1)):
+            for _i in range(n):
+                Vote.create({"election_id": demo.id, "post_id": c.post_id.id, "candidate_id": c.id})
+        demo.action_close_voting()
+        self.env.flush_all()
+        Res = self.env["otm.election.result"]
+        self.assertFalse(Res.search([("election_id", "=", demo.id)]).filtered(lambda r: False))
+        rows = Res.search([("election_id", "=", demo.id)])
+        self.assertEqual(len(rows), len(demo.candidate_ids))
+        won = rows.filtered(lambda r: r.result == "won")
+        self.assertEqual(set(won.candidate_id.ids), set(demo.candidate_ids.filtered("is_winner").ids))
+        w = rows.filtered(lambda r: r.candidate_id == mine[0])
+        self.assertEqual((w.votes, w.position, w.result), (2, 1, "won"))
