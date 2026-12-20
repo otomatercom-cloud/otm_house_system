@@ -12,7 +12,7 @@ class OtmElectionCandidate(models.Model):
                               domain="[('election_id', '=', election_id)]")
     programme_id = fields.Many2one(related="election_id.programme_id")
     student_id = fields.Many2one("otm.house.student", string="Student", required=True, ondelete="restrict",
-                                 domain="[('programme_id', '=', programme_id)]")
+                                 domain="[('programme_id', '=', programme_id)] if programme_id else []")
     student_name = fields.Char(related="student_id.name", string="Name", store=True)
     class_name = fields.Char(related="student_id.class_name", string="Class")
     house_id = fields.Many2one(related="student_id.house_id", string="House", store=True)

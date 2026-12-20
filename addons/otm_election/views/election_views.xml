@@ -29,10 +29,10 @@
                     <field name="symbol" widget="image" class="oe_avatar"/>
                     <group name="main">
                         <group name="left">
-                            <field name="election_id"/>
+                            <field name="election_id" options="{'no_create': True}"/>
                             <field name="programme_id" invisible="1"/>
-                            <field name="post_id"/>
-                            <field name="student_id"/>
+                            <field name="post_id" options="{'no_create': True}"/>
+                            <field name="student_id" options="{'no_create': True, 'no_quick_create': True}"/>
                         </group>
                         <group name="right">
                             <field name="number"/>
