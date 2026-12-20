@@ -15,4 +15,40 @@
         <field name="implied_ids" eval="[(4, ref('group_election_user')), (4, ref('otm_house_system.group_house_manager'))]"/>
         <field name="user_ids" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
     </record>
+    <record id="group_election_volunteer" model="res.groups">
+        <field name="name">Election Test Volunteer</field>
+        <field name="privilege_id" ref="privilege_otm_election"/>
+        <field name="implied_ids" eval="[(4, ref('otm_house_system.group_house_user'))]"/>
+    </record>
+    <!-- volunteers see TEST copies only, never the real election -->
+    <record id="rule_volunteer_election" model="ir.rule">
+        <field name="name">Volunteer: test copies only</field>
+        <field name="model_id" ref="model_otm_election"/>
+        <field name="groups" eval="[(4, ref('group_election_volunteer'))]"/>
+        <field name="domain_force">[('source_election_id', '!=', False)]</field>
+    </record>
+    <record id="rule_volunteer_post" model="ir.rule">
+        <field name="name">Volunteer: test posts only</field>
+        <field name="model_id" ref="model_otm_election_post"/>
+        <field name="groups" eval="[(4, ref('group_election_volunteer'))]"/>
+        <field name="domain_force">[('election_id.source_election_id', '!=', False)]</field>
+    </record>
+    <record id="rule_volunteer_candidate" model="ir.rule">
+        <field name="name">Volunteer: test candidates only</field>
+        <field name="model_id" ref="model_otm_election_candidate"/>
+        <field name="groups" eval="[(4, ref('group_election_volunteer'))]"/>
+        <field name="domain_force">[('election_id.source_election_id', '!=', False)]</field>
+    </record>
+    <record id="rule_volunteer_booth" model="ir.rule">
+        <field name="name">Volunteer: test booths only</field>
+        <field name="model_id" ref="model_otm_election_booth"/>
+        <field name="groups" eval="[(4, ref('group_election_volunteer'))]"/>
+        <field name="domain_force">[('election_id.source_election_id', '!=', False)]</field>
+    </record>
+    <record id="rule_volunteer_ballot" model="ir.rule">
+        <field name="name">Volunteer: test voter roll only</field>
+        <field name="model_id" ref="model_otm_election_ballot"/>
+        <field name="groups" eval="[(4, ref('group_election_volunteer'))]"/>
+        <field name="domain_force">[('election_id.source_election_id', '!=', False)]</field>
+    </record>
 </odoo>

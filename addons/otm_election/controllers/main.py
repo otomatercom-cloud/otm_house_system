@@ -124,7 +124,7 @@ class OtmElectionApi(http.Controller):
     def elections(self, **kw):
         def run():
             public = request.env.user._is_public()
-            recs = request.env["otm.election"].sudo().search([("state", "!=", "draft")], order="id desc")
+            recs = request.env["otm.election"].sudo().search([("state", "!=", "draft"), ("source_election_id", "=", False)], order="id desc")
             out = []
             for e in recs:
                 p = e.programme_id
@@ -140,7 +140,7 @@ class OtmElectionApi(http.Controller):
     def election(self, election_id, **kw):
         def run():
             e = request.env["otm.election"].sudo().browse(election_id)
-            if not e.exists() or e.state == "draft":
+            if not e.exists() or e.state == "draft" or e.source_election_id:
                 raise ElectionError("Not found", 404)
             denied = self._programme_denied(e.programme_id)
             if denied:

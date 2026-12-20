@@ -175,6 +175,12 @@
                     <button name="action_delete_demo" type="object" string="Delete Demo Data" class="btn-danger"
                             invisible="not is_demo"
                             confirm="All DEMO elections, demo houses, demo students and demo votes will be deleted. Real data is not touched. Continue?"/>
+                    <button name="action_create_test_copy" type="object" string="Create Test Copy"
+                            invisible="source_election_id or not post_ids or not id"
+                            confirm="A separate TEST election is created with the same posts, candidates and real students. Real votes are not affected. Continue?"/>
+                    <button name="action_delete_test_copy" type="object" string="Delete This Test Copy" class="btn-danger"
+                            invisible="not source_election_id"
+                            confirm="This test copy and all its test votes will be deleted. The real election is not touched. Continue?"/>
                     <button name="action_generate_roll" type="object" string="Generate Voter Roll"
                             invisible="state in ('closed', 'published')"/>
                     <button name="action_open_nomination" type="object" string="Open Nominations" class="btn-primary"
@@ -195,6 +201,10 @@
                 <sheet>
                     <field name="is_demo" invisible="1"/>
                     <div class="oe_button_box" name="button_box">
+                        <button name="action_view_test_copies" type="object" class="oe_stat_button" icon="fa-flask"
+                                invisible="source_election_id or not test_count">
+                            <field name="test_count" widget="statinfo" string="Test Copies"/>
+                        </button>
                         <button name="action_view_ballots" type="object" class="oe_stat_button" icon="fa-users">
                             <field name="voted_count" widget="statinfo" string="Voted"/>
                         </button>
@@ -207,6 +217,8 @@
                             <field name="has_pin" invisible="1"/>
                             <field name="officer_pin" password="True" placeholder="Set / change PIN (4-8 digits)"/>
                             <field name="officer_url" widget="CopyClipboardChar"/>
+                            <field name="source_election_id" invisible="not source_election_id"/>
+                            <field name="test_pin" invisible="not source_election_id"/>
                         </group>
                         <group name="right">
                             <field name="voter_count"/>
@@ -237,6 +249,16 @@
                                     <field name="number"/>
                                     <field name="student_id"/>
                                     <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Volunteers" name="page_volunteers" invisible="source_election_id">
+                            <field name="volunteer_ids" context="{'default_election_id': id}">
+                                <list editable="bottom">
+                                    <field name="name"/>
+                                    <field name="phone"/>
+                                    <field name="user_id"/>
+                                    <field name="note"/>
                                 </list>
                             </field>
                         </page>

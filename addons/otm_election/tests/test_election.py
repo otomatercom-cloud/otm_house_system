@@ -231,3 +231,59 @@ class TestCandidateNewRecord(TransactionCase):
         self.assertEqual(c.vote_count, 0)
         self.assertFalse(c.is_winner)
         self.assertEqual(self.env["otm.election.post"].new({}).nota_count, 0)
+
+
+@tagged("post_install", "-at_install", "otm_election")
+class TestElectionTestCopy(HttpCase):
+    def _post(self, path, data):
+        self.env.flush_all()
+        r = self.url_open(f"/otm/election/api/{path}", data=json.dumps(data),
+                          headers={"Content-Type": "application/json"})
+        self.env.invalidate_all()
+        return r.json()
+
+    def test_copy_is_isolated(self):
+        Election = self.env["otm.election"]
+        demo = Election.browse(Election.action_create_demo()["res_id"])
+        # make the demo act as a "real" election for this test
+        demo.is_demo = False
+        real_votes = self.env["otm.election.vote"].search_count([("election_id", "=", demo.id)])
+        res = demo.action_create_test_copy()
+        copy = Election.browse(res["res_id"])
+        self.assertEqual(copy.source_election_id, demo)
+        self.assertEqual(copy.state, "voting")
+        self.assertEqual(len(copy.candidate_ids), len(demo.candidate_ids))
+        self.assertEqual(copy.voter_count, demo.voter_count)
+        self.assertEqual(copy.programme_id, demo.programme_id)
+        # volunteer login gets the group and sees only the copy
+        user = self.env["res.users"].create({"name": "Vol", "login": "vol@x.com"})
+        self.env["otm.election.volunteer"].create({"election_id": demo.id, "name": "Vol", "user_id": user.id})
+        self.assertTrue(user.has_group("otm_election.group_election_volunteer"))
+        seen = Election.with_user(user).search([])
+        self.assertEqual(seen, copy)
+        # public site never lists test copies
+        data = self.url_open("/otm/election/api/elections").json()
+        self.assertNotIn(copy.id, [e["id"] for e in data["elections"]])
+        self.assertEqual(self.url_open(f"/otm/election/api/election/{copy.id}").status_code, 404)
+        # vote in the copy via its booth; real election unchanged
+        r = self._post("officer/login", {"election_id": copy.id, "pin": copy.test_pin})
+        self.assertTrue(r["ok"], r)
+        b = copy.booth_ids[0]
+        ballot = copy.ballot_ids[0]
+        self.assertTrue(self._post("officer/enable", {"election_id": copy.id, "session": r["session"],
+                                                       "booth_id": b.id, "ballot_id": ballot.id})["ok"])
+        tab = self._post("booth/state", {"token": b.token})
+        sel = [{"post_id": p["id"], "candidate_ids": [p["candidates"][0]["id"]]} for p in tab["ballot"]["posts"]]
+        self.assertTrue(self._post("booth/cast", {"token": b.token, "selections": sel})["ok"])
+        self.assertEqual(copy.voted_count, 1)
+        self.assertEqual(demo.voted_count, 0)
+        self.assertEqual(self.env["otm.election.vote"].search_count([("election_id", "=", demo.id)]), real_votes)
+        # live counts visible in the copy only
+        self.assertEqual(sum(copy.candidate_ids.mapped("vote_count")), 2)
+        self.assertEqual(sum(demo.candidate_ids.mapped("vote_count")), 0)
+        # delete copy: real stays
+        copy.action_delete_test_copy()
+        self.assertFalse(copy.exists())
+        self.assertTrue(demo.exists())
+        self.assertEqual(demo.voter_count, len(demo.ballot_ids))
+        demo.is_demo = True

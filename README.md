@@ -60,3 +60,9 @@ banner, `/news` list and `/news/[id]` article pages. Story HTML is sanitised by 
 - **Voting tablet** opens the booth's *Voting Tablet Link* (`/booth?t=<token>&m=voter`). It shows "Please wait", polls every 2s, shows the ballot when enabled, then returns to waiting. No PIN, no officer controls.
 - The old single-device link (`booth_url`) still works unchanged. Secret ballot, one-vote and house-wise candidates are unchanged.
 - 5 wrong PINs lock the officer login for 5 minutes (per election).
+
+## Test copy + volunteers
+
+- On a real election (with posts and candidates) click **Create Test Copy**: a separate `TEST - <name>` election is built with the same posts, approved candidates, real voter roll and one booth per real booth, state *Voting*, random 4-digit officer PIN (shown on the form). Votes there never touch the real election; it is hidden from the public website.
+- **Volunteers** tab on the real election: name, phone, optional Odoo login. A linked user gets the group *Election Test Volunteer* = read-only, test copies only, live vote counts. Others only need the officer console link + test PIN.
+- **Delete This Test Copy** removes the copy and its test votes; the real election is untouched. Deleting a real draft election removes its copies first.

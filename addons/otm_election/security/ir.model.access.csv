@@ -10,3 +10,10 @@ access_otm_election_booth_mgr,otm.election.booth manager,model_otm_election_boot
 access_otm_election_ballot_user,otm.election.ballot user,model_otm_election_ballot,group_election_user,1,0,0,0
 access_otm_election_ballot_mgr,otm.election.ballot manager,model_otm_election_ballot,group_election_manager,1,0,0,0
 access_otm_election_vote_mgr,otm.election.vote manager,model_otm_election_vote,group_election_manager,1,0,0,0
+access_otm_election_vol,otm.election volunteer,model_otm_election,group_election_volunteer,1,0,0,0
+access_otm_election_post_vol,otm.election.post volunteer,model_otm_election_post,group_election_volunteer,1,0,0,0
+access_otm_election_candidate_vol,otm.election.candidate volunteer,model_otm_election_candidate,group_election_volunteer,1,0,0,0
+access_otm_election_booth_vol,otm.election.booth volunteer,model_otm_election_booth,group_election_volunteer,1,0,0,0
+access_otm_election_ballot_vol,otm.election.ballot volunteer,model_otm_election_ballot,group_election_volunteer,1,0,0,0
+access_otm_election_volunteer_mgr,otm.election.volunteer manager,model_otm_election_volunteer,group_election_manager,1,1,1,1
+access_otm_election_volunteer_user,otm.election.volunteer user,model_otm_election_volunteer,group_election_user,1,0,0,0
