@@ -91,7 +91,7 @@ function Row({ c, total, published }: { c: ECandidate; total: number; published:
       <Avatar src={c.photo} name={c.name} color="#14213D" size={44} />
       <div className="cmain">
         <div className="ctop">
-          <span><b>{c.name}</b> <small>{[c.class_name, c.house?.name].filter(Boolean).join(" · ")}</small></span>
+          <span><b>{c.name}</b> <small>{c.house?.name ? `${c.house.name} House` : ""}</small></span>
           {published && <span className="v"><b>{v}</b> · {pct(v, total)}%</span>}
         </div>
         {published && <div className="ebar"><i style={{ width: `${pct(v, total)}%` }} /></div>}

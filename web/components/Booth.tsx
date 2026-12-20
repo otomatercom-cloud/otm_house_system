@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { imgSrc } from "@/lib/odoo";
 
-type Cand = { id: number; number: number; name: string; class_name: string; symbol: string; photo: string };
+type Cand = { id: number; number: number; name: string; class_name: string; house?: { name: string } | null; symbol: string; photo: string };
 type Post = { id: number; name: string; max_choices: number; candidates: Cand[] };
 type Voter = {
   ballot_id: number; name: string; class_name: string; division: string; state: string; photo: string;
@@ -272,7 +272,7 @@ function Ballot({ token, data, voterMode, onDone, onCancelled, onExpired }:
                 {c.photo ? /* eslint-disable-next-line @next/next/no-img-element */
                   <img src={imgSrc(c.photo, 128)} alt="" width={64} height={64} style={{ borderRadius: 12, objectFit: "cover" }} />
                   : <div />}
-                <div className="nm">{c.name}<small>{c.class_name}</small></div>
+                <div className="nm">{c.name}<small>{c.house?.name ? `${c.house.name} House` : ""}</small></div>
                 <div className="sym">{c.symbol && /* eslint-disable-next-line @next/next/no-img-element */
                   <img src={imgSrc(c.symbol, 128)} alt="" width={56} height={56} style={{ objectFit: "contain" }} />}</div>
                 <button className="vote-btn" onClick={() => toggle(post, c.id)} aria-pressed={on}><span className="lamp" />{on ? "SELECTED" : "VOTE"}</button>
