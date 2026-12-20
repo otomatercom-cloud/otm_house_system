@@ -48,6 +48,14 @@ export default function Booth() {
   const [voterMode, setVoterMode] = useState(false);
   const [offline, setOffline] = useState(false);
   const hasBallot = !!st?.ballot;
+  const [fs, setFs] = useState(false);
+  useEffect(() => {
+    const on = () => setFs(!!document.fullscreenElement);
+    document.addEventListener("fullscreenchange", on);
+    return () => document.removeEventListener("fullscreenchange", on);
+  }, []);
+  const canFs = typeof document !== "undefined" && !!document.documentElement.requestFullscreen;
+  function goFullscreen() { document.documentElement.requestFullscreen?.().catch(() => {}); }
 
   const refresh = useCallback(async (tk: string) => {
     const { status, json } = await call("state", { token: tk });
@@ -91,6 +99,7 @@ export default function Booth() {
       {offline && <div className="test-banner off">Connection problem. Retrying…</div>}
       <header className="booth-head">
         <div><b>{st?.election.name || "Voting Booth"}</b><br /><small>{st ? `${st.booth} · ${st.election.voted}/${st.election.voters} voted` : ""}</small></div>
+        {voterMode && canFs && !fs && !st?.ballot && <button className="bt-btn ghost" onClick={goFullscreen}>⛶ Full screen</button>}
         {!voterMode && session && !st?.ballot && <button className="bt-btn ghost" onClick={lock}>Lock booth</button>}
       </header>
       <div className="booth-body">
