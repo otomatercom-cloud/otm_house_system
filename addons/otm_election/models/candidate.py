@@ -56,7 +56,7 @@ class OtmElectionCandidate(models.Model):
         self.vote_count = 0
         self.is_winner = False
         self.is_tie = False
-        visible = self.filtered(lambda c: c.election_id._results_visible())
+        visible = self.filtered(lambda c: c.election_id and c.election_id._results_visible())
         if not visible:
             return
         Vote = self.env["otm.election.vote"].sudo()

@@ -222,3 +222,12 @@ class TestOfficerConsole(HttpCase):
         e2 = Election.browse(Election.action_create_demo()["res_id"])
         r = self._post("officer/state", {"election_id": e2.id, "session": sess})
         self.assertEqual(r.get("code"), "session")
+
+
+@tagged("post_install", "-at_install", "otm_election")
+class TestCandidateNewRecord(TransactionCase):
+    def test_new_candidate_without_election(self):
+        c = self.env["otm.election.candidate"].new({})
+        self.assertEqual(c.vote_count, 0)
+        self.assertFalse(c.is_winner)
+        self.assertEqual(self.env["otm.election.post"].new({}).nota_count, 0)

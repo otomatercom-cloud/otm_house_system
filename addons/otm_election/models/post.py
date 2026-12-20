@@ -36,7 +36,7 @@ class OtmElectionPost(models.Model):
     def _compute_nota(self):
         Vote = self.env["otm.election.vote"].sudo()
         for rec in self:
-            if rec.election_id._results_visible():
+            if rec.election_id and rec.election_id._results_visible():
                 rec.nota_count = Vote.search_count(
                     [("post_id", "=", rec.id), ("candidate_id", "=", False)])
             else:
