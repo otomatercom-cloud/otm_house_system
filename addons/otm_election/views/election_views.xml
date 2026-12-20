@@ -249,7 +249,7 @@
                         </page>
                         <page string="Results" name="page_results">
                             <field name="result_ids" readonly="1">
-                                <list default_order="post_id, house_id, vote_count desc"
+                                <list default_order="post_id, house_id, number"
                                       decoration-success="is_winner" decoration-warning="is_tie">
                                     <field name="post_id"/>
                                     <field name="house_id"/>
