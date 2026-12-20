@@ -164,3 +164,61 @@ class TestElectionDemo(TransactionCase):
         self.assertFalse(self.env["otm.house.programme"].search([("is_demo", "=", True)]))
         self.assertFalse(self.env["otm.house.student"].search([("admission_no", "like", "DEMO")]))
         self.assertTrue(real.exists())
+
+
+@tagged("post_install", "-at_install", "otm_election")
+class TestOfficerConsole(HttpCase):
+    def _post(self, path, data):
+        self.env.flush_all()
+        r = self.url_open(f"/otm/election/api/{path}", data=json.dumps(data),
+                          headers={"Content-Type": "application/json"})
+        self.env.invalidate_all()
+        return r.json()
+
+    def test_two_device_flow(self):
+        Election = self.env["otm.election"]
+        e = Election.browse(Election.action_create_demo()["res_id"])
+        booth = e.booth_ids
+        b2 = self.env["otm.election.booth"].create({"name": "Demo Booth 2", "election_id": e.id})
+        # wrong pin, then right pin
+        r = self._post("officer/login", {"election_id": e.id, "pin": "9999"})
+        self.assertFalse(r["ok"])
+        r = self._post("officer/login", {"election_id": e.id, "pin": "1234"})
+        self.assertTrue(r["ok"])
+        sess = r["session"]
+        base = {"election_id": e.id, "session": sess}
+        self.assertFalse(self._post("officer/state", {"election_id": e.id, "session": "1.bad"})["ok"])
+        st = self._post("officer/state", base)
+        self.assertEqual([b["busy"] for b in st["booths"]], [False, False])
+        ballot = e.ballot_ids.filtered(lambda b: b.student_id.house_id.name == "Demo Red")[0]
+        r = self._post("officer/enable", {**base, "booth_id": b2.id, "ballot_id": ballot.id})
+        self.assertTrue(r["ok"], r)
+        # same student cannot be enabled at the first booth too
+        r = self._post("officer/enable", {**base, "booth_id": booth.id, "ballot_id": ballot.id})
+        self.assertEqual(r.get("code"), "other_booth")
+        # the voting tablet (token only, no PIN) now sees the voter and his house's candidates only
+        tab = self._post("booth/state", {"token": b2.token})
+        self.assertEqual(tab["ballot"]["voter"]["name"], ballot.student_id.name)
+        cap = [p for p in tab["ballot"]["posts"] if p["name"] == "House Captain"][0]
+        self.assertTrue(cap["candidates"])
+        # the other tablet sees nothing
+        self.assertIsNone(self._post("booth/state", {"token": booth.token})["ballot"])
+        # vote from the tablet
+        sel = [{"post_id": p["id"], "candidate_ids": [p["candidates"][0]["id"]]} for p in tab["ballot"]["posts"]]
+        r = self._post("booth/cast", {"token": b2.token, "selections": sel})
+        self.assertTrue(r["ok"], r)
+        # voted student cannot be enabled again; booths free again
+        r = self._post("officer/enable", {**base, "booth_id": booth.id, "ballot_id": ballot.id})
+        self.assertEqual(r.get("code"), "voted")
+        st = self._post("officer/state", base)
+        self.assertEqual(st["election"]["voted"], 1)
+        self.assertEqual([b["busy"] for b in st["booths"]], [False, False])
+        # release flow
+        other = e.ballot_ids[5]
+        self._post("officer/enable", {**base, "booth_id": booth.id, "ballot_id": other.id})
+        r = self._post("officer/release", {**base, "booth_id": booth.id})
+        self.assertFalse(r["booths"][0]["busy"])
+        # session from another election is useless
+        e2 = Election.browse(Election.action_create_demo()["res_id"])
+        r = self._post("officer/state", {"election_id": e2.id, "session": sess})
+        self.assertEqual(r.get("code"), "session")

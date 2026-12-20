@@ -262,6 +262,21 @@ class OtmElectionApi(http.Controller):
             "SELECT state FROM otm_election_ballot WHERE id=%s FOR UPDATE", (ballot.id,))
         ballot.invalidate_recordset()
 
+    def _enable_ballot(self, booth, ballot):
+        """Shared by the booth (single-device) and the officer console (two-device) flows."""
+        if not ballot.exists() or ballot.election_id != booth.election_id:
+            raise ElectionError("Voter not found", 404)
+        self._lock_ballot(ballot)
+        cur = booth.current_ballot_id
+        if cur and cur.state == "enabled" and cur != ballot:
+            raise ElectionError("Finish or cancel the current voter first.", 409, "busy")
+        if ballot.state == "voted":
+            raise ElectionError("This student has already voted.", 409, "voted")
+        if ballot.state == "enabled" and ballot.booth_id != booth:
+            raise ElectionError("This student is at another booth.", 409, "other_booth")
+        ballot.write({"state": "enabled", "booth_id": booth.id})
+        booth.current_ballot_id = ballot.id
+
     @http.route("/otm/election/api/booth/enable", type="http", auth="public", methods=["POST"], csrf=False)
     def booth_enable(self, **kw):
         def run():
@@ -269,18 +284,7 @@ class OtmElectionApi(http.Controller):
             booth = self._booth(body.get("token"))
             self._check_session(booth, body.get("session"))
             ballot = request.env["otm.election.ballot"].sudo().browse(_int(body.get("ballot_id")))
-            if not ballot.exists() or ballot.election_id != booth.election_id:
-                raise ElectionError("Voter not found", 404)
-            self._lock_ballot(ballot)
-            cur = booth.current_ballot_id
-            if cur and cur.state == "enabled" and cur != ballot:
-                raise ElectionError("Finish or cancel the current voter first.", 409, "busy")
-            if ballot.state == "voted":
-                raise ElectionError("This student has already voted.", 409, "voted")
-            if ballot.state == "enabled" and ballot.booth_id != booth:
-                raise ElectionError("This student is at another booth.", 409, "other_booth")
-            ballot.write({"state": "enabled", "booth_id": booth.id})
-            booth.current_ballot_id = ballot.id
+            self._enable_ballot(booth, ballot)
             return self._booth_state(booth)
         return self._run(run)
 
@@ -344,3 +348,106 @@ class OtmElectionApi(http.Controller):
             booth.election_id.invalidate_recordset(["voted_count", "turnout"])
             return {"ok": True, "message": "Vote recorded"}
         return self._run(run)
+
+    # ---- officer console (enable voters on OTHER devices' booths) -------
+    def _esig(self, election, exp):
+        pin = (election.officer_pin_hash or "")[:12]
+        msg = f"E{election.id}:{exp}:{pin}".encode()
+        return hmac.new(self._secret(), msg, hashlib.sha256).hexdigest()[:40]
+
+    def _officer_election(self, body, need_session=True):
+        e = request.env["otm.election"].sudo().browse(_int(body.get("election_id")))
+        if not e.exists() or e.state != "voting":
+            raise ElectionError("Voting is not open for this election.", 409, "not_voting")
+        if need_session:
+            try:
+                exp_s, sig = str(body.get("session")).split(".", 1)
+                exp = int(exp_s)
+            except ValueError:
+                raise ElectionError("Officer session expired", 401, "session") from None
+            if exp < time.time() or not hmac.compare_digest(sig, self._esig(e, exp)):
+                raise ElectionError("Officer session expired", 401, "session")
+        return e
+
+    @staticmethod
+    def _officer_booths(e):
+        out = []
+        for b in e.booth_ids.filtered("active").sorted("id"):
+            ballot = b.current_ballot_id
+            busy = bool(ballot and ballot.state == "enabled")
+            out.append({"id": b.id, "name": b.name, "busy": busy,
+                        "voter": OtmElectionApi._voter_json(ballot) if busy else None})
+        return out
+
+    @http.route("/otm/election/api/officer/login", type="http", auth="public", methods=["POST"], csrf=False)
+    def officer_login(self, **kw):
+        def run():
+            body = self._body()
+            e = self._officer_election(body, need_session=False)
+            now = fields.Datetime.now()
+            if e.officer_locked_until and e.officer_locked_until > now:
+                raise ElectionError("Too many wrong PINs. Try again in a few minutes.", 429, "locked")
+            if not e._check_pin(str(body.get("pin") or "")):
+                fails = e.officer_failed + 1
+                vals = {"officer_failed": fails}
+                if fails >= MAX_FAILS:
+                    vals.update(officer_failed=0, officer_locked_until=fields.Datetime.add(now, minutes=LOCK_MINUTES))
+                e.write(vals)
+                if not module.current_test:
+                    request.env.cr.commit()
+                raise ElectionError("Wrong PIN", 403, "pin")
+            e.write({"officer_failed": 0, "officer_locked_until": False})
+            exp = int(time.time()) + SESSION_HOURS * 3600
+            return {"ok": True, "session": f"{exp}.{self._esig(e, exp)}", "election": {"id": e.id, "name": e.name}}
+        return self._run(run)
+
+    @http.route("/otm/election/api/officer/state", type="http", auth="public", methods=["POST"], csrf=False)
+    def officer_state(self, **kw):
+        def run():
+            e = self._officer_election(self._body())
+            return {"ok": True, "election": {"id": e.id, "name": e.name, "voters": e.voter_count,
+                                              "voted": e.voted_count}, "booths": self._officer_booths(e)}
+        return self._run(run)
+
+    @http.route("/otm/election/api/officer/search", type="http", auth="public", methods=["POST"], csrf=False)
+    def officer_search(self, **kw):
+        def run():
+            body = self._body()
+            e = self._officer_election(body)
+            q = str(body.get("q") or "").strip()[:60]
+            if len(q) < 2:
+                return {"ok": True, "voters": []}
+            dom = [("election_id", "=", e.id), "|", "|", ("student_id.name", "ilike", q),
+                   ("student_id.admission_no", "=", q), ("student_id.class_name", "=", q)]
+            recs = request.env["otm.election.ballot"].sudo().search(dom, limit=12, order="id")
+            return {"ok": True, "voters": [self._voter_json(b) for b in recs]}
+        return self._run(run)
+
+    def _officer_booth(self, e, body):
+        booth = request.env["otm.election.booth"].sudo().browse(_int(body.get("booth_id")))
+        if not booth.exists() or booth.election_id != e or not booth.active:
+            raise ElectionError("Booth not found", 404)
+        return booth
+
+    @http.route("/otm/election/api/officer/enable", type="http", auth="public", methods=["POST"], csrf=False)
+    def officer_enable(self, **kw):
+        def run():
+            body = self._body()
+            e = self._officer_election(body)
+            booth = self._officer_booth(e, body)
+            ballot = request.env["otm.election.ballot"].sudo().browse(_int(body.get("ballot_id")))
+            self._enable_ballot(booth, ballot)
+            return {"ok": True, "booths": self._officer_booths(e),
+                    "election": {"voters": e.voter_count, "voted": e.voted_count}}
+        return self._run(run)
+
+    @http.route("/otm/election/api/officer/release", type="http", auth="public", methods=["POST"], csrf=False)
+    def officer_release(self, **kw):
+        def run():
+            body = self._body()
+            e = self._officer_election(body)
+            self._officer_booth(e, body).action_release()
+            return {"ok": True, "booths": self._officer_booths(e),
+                    "election": {"voters": e.voter_count, "voted": e.voted_count}}
+        return self._run(run)
+

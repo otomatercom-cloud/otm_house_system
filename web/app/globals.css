@@ -300,3 +300,17 @@ img { max-width: 100%; }
   .news-card { flex-direction: column; } .news-card img { width: 100%; }
   .banner { bottom: 8px; left: 8px; right: 8px; font-size: 14px; }
 }
+
+/* ---- officer console + voting tablet waiting ---- */
+.booth-body.wide { max-width: 1100px; width: 100%; margin: 0 auto; }
+.officer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; width: 100%; align-items: start; }
+@media (max-width: 800px) { .officer-grid { grid-template-columns: 1fr; } }
+.booth-card .grow { flex: 1; }
+.booth-card { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 14px; margin-top: 10px; border: 1px solid #1f2a44; background: #0f172a; }
+.booth-card.busy { border-color: #b45309; background: #1c1408; }
+.booth-card.free { border-color: #15803d; }
+.voter-row.picked { outline: 2px solid #22c55e; border-radius: 14px; }
+.waiting { text-align: center; margin: auto; padding: 40px 10px; }
+.waiting h1 { font-size: 44px; margin: 22px 0 8px; }
+.waiting .pulse { width: 84px; height: 84px; border-radius: 50%; margin: 0 auto; background: #22c55e; animation: otmpulse 1.6s ease-in-out infinite; }
+@keyframes otmpulse { 0%,100% { transform: scale(.8); opacity: .5 } 50% { transform: scale(1.1); opacity: 1 } }

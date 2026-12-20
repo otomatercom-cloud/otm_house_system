@@ -125,6 +125,7 @@
                         </group>
                         <group name="right">
                             <field name="booth_url" widget="CopyClipboardChar"/>
+                            <field name="voter_url" widget="CopyClipboardChar"/>
                             <field name="current_ballot_id"/>
                             <field name="failed_attempts"/>
                             <field name="locked_until"/>
@@ -205,6 +206,7 @@
                             <field name="date"/>
                             <field name="has_pin" invisible="1"/>
                             <field name="officer_pin" password="True" placeholder="Set / change PIN (4-8 digits)"/>
+                            <field name="officer_url" widget="CopyClipboardChar"/>
                         </group>
                         <group name="right">
                             <field name="voter_count"/>
@@ -243,6 +245,7 @@
                                 <list>
                                     <field name="name"/>
                                     <field name="booth_url"/>
+                                    <field name="voter_url" optional="show"/>
                                     <field name="current_ballot_id"/>
                                 </list>
                             </field>

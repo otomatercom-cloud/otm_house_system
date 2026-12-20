@@ -53,3 +53,10 @@ Odoo: **Houses → News & Notifications**. Two kinds: *News* (article with image
 Levels: Info / Good news / Important / Urgent. Options: pin, **show as top banner**, publish date, auto-expiry, optional link
 (e.g. `/leaderboard`), optional programme. Website: bell icon in header (unread badge, refreshes every 60s), dismissible
 banner, `/news` list and `/news/[id]` article pages. Story HTML is sanitised by Odoo.
+
+## Officer console + voting tablets (two-device voting)
+
+- **Officer** opens `/booth/officer?e=<election id>` (link on the election form: *Officer Console Link*) on a laptop/phone, enters the election Officer PIN, searches a student and clicks *Enable here* on a free booth.
+- **Voting tablet** opens the booth's *Voting Tablet Link* (`/booth?t=<token>&m=voter`). It shows "Please wait", polls every 2s, shows the ballot when enabled, then returns to waiting. No PIN, no officer controls.
+- The old single-device link (`booth_url`) still works unchanged. Secret ballot, one-vote and house-wise candidates are unchanged.
+- 5 wrong PINs lock the officer login for 5 minutes (per election).

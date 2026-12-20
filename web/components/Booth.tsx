@@ -16,6 +16,7 @@ type State = {
 
 const TK = "otm_booth_token";
 const SK = "otm_booth_session";
+const MK = "otm_booth_mode"; // "voter" = tablet only shows the ballot; officer enables from the console
 
 async function call(action: string, body: object) {
   const res = await fetch(`/api/booth/${action}`, {
@@ -44,6 +45,7 @@ export default function Booth() {
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(true);
   const [phase, setPhase] = useState<"main" | "done">("main");
+  const [voterMode, setVoterMode] = useState(false);
 
   const refresh = useCallback(async (tk: string) => {
     const { json } = await call("state", { token: tk });
@@ -53,13 +55,26 @@ export default function Booth() {
 
   useEffect(() => {
     const fromUrl = sp.get("t");
-    if (fromUrl) { localStorage.setItem(TK, fromUrl); router.replace("/booth"); }
+    const m = sp.get("m");
+    if (fromUrl) {
+      localStorage.setItem(TK, fromUrl);
+      if (m === "voter") localStorage.setItem(MK, "voter"); else localStorage.removeItem(MK);
+      router.replace("/booth");
+    }
+    setVoterMode(localStorage.getItem(MK) === "voter");
     const tk = fromUrl || localStorage.getItem(TK) || "";
     setToken(tk);
     setSession(sessionStorage.getItem(SK) || "");
     if (tk) refresh(tk); else setLoading(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Voting tablet: poll until the officer enables a student (no PIN, no officer controls here).
+  useEffect(() => {
+    if (!voterMode || !token || phase === "done") return;
+    const t = setInterval(() => { if (!document.hidden) refresh(token); }, 2000);
+    return () => clearInterval(t);
+  }, [voterMode, token, phase, refresh]);
 
   function lock() { sessionStorage.removeItem(SK); setSession(""); }
 
@@ -69,7 +84,7 @@ export default function Booth() {
     <div className="booth">
       <header className="booth-head">
         <div><b>{st?.election.name || "Voting Booth"}</b><br /><small>{st ? `${st.booth} · ${st.election.voted}/${st.election.voters} voted` : ""}</small></div>
-        {session && !st?.ballot && <button className="bt-btn ghost" onClick={lock}>Lock booth</button>}
+        {!voterMode && session && !st?.ballot && <button className="bt-btn ghost" onClick={lock}>Lock booth</button>}
       </header>
       <div className="booth-body">
         {!token || (!st && err) ? (
@@ -79,8 +94,10 @@ export default function Booth() {
         ) : phase === "done" ? (
           <Done onBack={() => { setPhase("main"); refresh(token); }} />
         ) : st?.ballot ? (
-          <Ballot token={token} data={st.ballot} onDone={() => { beep(); setPhase("done"); }}
+          <Ballot token={token} data={st.ballot} voterMode={voterMode} onDone={() => { beep(); setPhase("done"); }}
             onCancelled={() => refresh(token)} onExpired={lock} />
+        ) : voterMode ? (
+          <Waiting />
         ) : !session ? (
           <Unlock token={token} onOk={(s) => { sessionStorage.setItem(SK, s); setSession(s); }} />
         ) : (
@@ -178,8 +195,18 @@ function Officer({ token, session, st, onChange, onExpired }:
   );
 }
 
-function Ballot({ token, data, onDone, onCancelled, onExpired }:
-  { token: string; data: { voter: Voter; posts: Post[] }; onDone: () => void; onCancelled: () => void; onExpired: () => void }) {
+function Waiting() {
+  return (
+    <div className="waiting">
+      <div className="pulse" />
+      <h1>Please wait</h1>
+      <p className="muted">The election officer will enable your ballot shortly.</p>
+    </div>
+  );
+}
+
+function Ballot({ token, data, voterMode, onDone, onCancelled, onExpired }:
+  { token: string; voterMode?: boolean; data: { voter: Voter; posts: Post[] }; onDone: () => void; onCancelled: () => void; onExpired: () => void }) {
   const posts = data.posts;
   const [step, setStep] = useState(0); // posts.length = review
   const [sel, setSel] = useState<Record<number, number[]>>({});
@@ -266,10 +293,10 @@ function Ballot({ token, data, onDone, onCancelled, onExpired }:
           ? <button className="bt-btn green" disabled={busy} onClick={submit}>{busy ? "Submitting…" : "Submit my vote"}</button>
           : <button className="bt-btn" onClick={() => setStep(step + 1)}>{step === posts.length - 1 ? "Review" : "Next →"}</button>}
       </div>
-      <p style={{ textAlign: "center", marginTop: 26 }}>
+      {!voterMode && <p style={{ textAlign: "center", marginTop: 26 }}>
         <button className="bt-btn ghost" style={{ fontSize: 13, padding: "8px 14px" }} onClick={() => setShowCancel(!showCancel)}>Officer: cancel this ballot</button>
-      </p>
-      {showCancel && (
+      </p>}
+      {!voterMode && showCancel && (
         <div className="row" style={{ justifyContent: "center", marginTop: 8 }}>
           <input className="bt-input" style={{ maxWidth: 200 }} type="password" inputMode="numeric" value={pin}
             onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} placeholder="Officer PIN" />

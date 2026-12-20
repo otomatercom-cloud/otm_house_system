@@ -32,6 +32,10 @@ class OtmElection(models.Model):
                               help="4-8 digits. Teachers use it to unlock the booth.")
     officer_pin_hash = fields.Char(copy=False, groups="otm_election.group_election_manager")
     has_pin = fields.Boolean(compute="_compute_has_pin")
+    officer_failed = fields.Integer(default=0, copy=False, groups="otm_election.group_election_manager")
+    officer_locked_until = fields.Datetime(copy=False, groups="otm_election.group_election_manager")
+    officer_url = fields.Char(string="Officer Console Link", compute="_compute_officer_url",
+                              help="Open on the officer's laptop/phone to enable voters on the voting tablets.")
     voter_count = fields.Integer(compute="_compute_turnout")
     voted_count = fields.Integer(compute="_compute_turnout")
     turnout = fields.Float(compute="_compute_turnout", string="Turnout %")
@@ -54,6 +58,11 @@ class OtmElection(models.Model):
             rec.sudo().officer_pin_hash = f"{salt}${dig}"
 
     @api.depends("officer_pin_hash")
+    def _compute_officer_url(self):
+        base = (self.env["ir.config_parameter"].sudo().get_param("otm_election.web_url") or "").rstrip("/")
+        for rec in self:
+            rec.officer_url = f"{base}/booth/officer?e={rec.id}" if rec.id else False
+
     def _compute_has_pin(self):
         for rec in self:
             rec.has_pin = bool(rec.sudo().officer_pin_hash)

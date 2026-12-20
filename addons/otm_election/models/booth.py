@@ -14,6 +14,8 @@ class OtmElectionBooth(models.Model):
     token = fields.Char(string="Device Token", required=True, readonly=True, copy=False, index=True,
                         default=lambda s: secrets.token_urlsafe(24))
     booth_url = fields.Char(compute="_compute_booth_url", string="Booth Link")
+    voter_url = fields.Char(compute="_compute_booth_url", string="Voting Tablet Link",
+                            help="Open on the voting tablet. The officer enables voters from the Officer Console.")
     current_ballot_id = fields.Many2one("otm.election.ballot", string="Voter at booth", ondelete="set null")
     failed_attempts = fields.Integer(default=0)
     locked_until = fields.Datetime()
@@ -25,6 +27,7 @@ class OtmElectionBooth(models.Model):
         base = (self.env["ir.config_parameter"].sudo().get_param("otm_election.web_url") or "").rstrip("/")
         for rec in self:
             rec.booth_url = f"{base}/booth?t={rec.token}" if base else f"/booth?t={rec.token}"
+            rec.voter_url = f"{rec.booth_url}&m=voter"
 
     def action_regenerate_token(self):
         for rec in self:
