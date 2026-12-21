@@ -17,6 +17,7 @@ export default async function Elections() {
         <p className="eyebrow">Student Council</p>
         <h1>Elections</h1>
         <p className="lead">Meet the candidates and see who leads our houses.</p>
+        <p style={{ marginTop: 16 }}><Link className="btn" href="/elections/how-to-vote">How to vote · try a practice ballot</Link></p>
       </section>
       <section className="block">
         {list.length === 0 && <div className="center-box"><p>No election has been announced yet.</p></div>}

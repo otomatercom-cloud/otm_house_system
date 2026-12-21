@@ -70,3 +70,7 @@ banner, `/news` list and `/news/[id]` article pages. Story HTML is sanitised by 
 ## Election Results menu
 
 **Elections → Election Results**: winners with vote counts (SQL view `otm.election.result`), grouped by election and post (house posts per house). Shows closed/published real elections, and test copies live. Filters: Winners, Ties, Real / Test. Rule: top `seats` by votes win; a tie for the last seat shows *Tie*; 0 votes never wins.
+
+## Voter guide + practice ballot
+
+`/elections/how-to-vote` (linked from `/elections`): 7 voting steps in English + Malayalam and a **practice ballot** (dummy candidates, runs only in the browser, nothing is sent to Odoo). The voting tablet's "Please wait" screen also shows the 4 short steps.

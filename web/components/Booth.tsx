@@ -217,6 +217,12 @@ function Waiting() {
       <div className="pulse" />
       <h1>Please wait</h1>
       <p className="muted">The election officer will enable your ballot shortly.</p>
+      <ol className="waiting-steps">
+        <li>Check your name and house at the top.</li>
+        <li>Press <b>VOTE</b> next to your choice (or <b>NOTA</b> for none).</li>
+        <li>Press <b>Next</b> for every post, then <b>Submit my vote</b>.</li>
+        <li>Your vote is secret and cannot be changed after submitting.</li>
+      </ol>
     </div>
   );
 }
