@@ -143,7 +143,7 @@ function Console({ eid, session, booths, err: topErr, onBooths, onExpired }:
     const { status, json } = await call("online_link", { election_id: eid, session, ballot_id: v.ballot_id });
     if (status === 401) return onExpired();
     if (!json.ok) return setErr(json.error);
-    setLink({ name: v.name, url: json.url }); setCopied(false);
+    setLink({ name: v.name, url: json.url.startsWith("/") ? window.location.origin + json.url : json.url }); setCopied(false);
     setVoters((list) => list.map((x) => (x.ballot_id === v.ballot_id ? { ...x, online: true } : x)));
   }
 
