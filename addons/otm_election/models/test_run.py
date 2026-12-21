@@ -44,6 +44,8 @@ class OtmElectionTestRun(models.Model):
     test_count = fields.Integer(compute="_compute_test_count")
     test_pin = fields.Char(string="Test PIN", readonly=True, copy=False,
                            help="Shown only on test copies, so volunteers can be given the PIN.")
+    online_open = fields.Boolean(string="Online voting open", copy=False,
+                                 help="When on, students given a personal link by the officer can vote from their own device.")
     volunteer_ids = fields.One2many("otm.election.volunteer", "election_id", string="Volunteers", copy=False)
 
     @api.depends("test_election_ids")
@@ -112,3 +114,16 @@ class OtmElectionTestRun(models.Model):
         self.unlink()
         return {"type": "ir.actions.act_window", "res_model": "otm.election", "res_id": src.id,
                 "view_mode": "form", "target": "current"}
+
+    def action_close_voting(self):
+        self.write({"online_open": False})
+        return super().action_close_voting()
+
+    def action_open_online(self):
+        for rec in self:
+            if rec.state != "voting":
+                raise UserError(_("Start voting first."))
+            rec.online_open = True
+
+    def action_close_online(self):
+        self.write({"online_open": False})

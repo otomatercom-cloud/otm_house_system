@@ -74,3 +74,9 @@ banner, `/news` list and `/news/[id]` article pages. Story HTML is sanitised by 
 ## Voter guide + practice ballot
 
 `/elections/how-to-vote` (linked from `/elections`): 7 voting steps in English + Malayalam and a **practice ballot** (dummy candidates, runs only in the browser, nothing is sent to Odoo). The voting tablet's "Please wait" screen also shows the 4 short steps.
+
+## Online voting for absent students
+
+- Officer Console (`/booth/officer?e=<id>`): header button **Online voting: OPEN/CLOSED**; search a student, click **Online link** (pending voters only) to get a personal link `/vote/<token>` with Copy and WhatsApp buttons. A new link cancels the old one. Odoo: election form **Open/Close Online Voting**; voter roll list has an **Online link** row button (managers; shows the link once).
+- Only the SHA-256 of the link is stored (`online_hash`), so even admins cannot vote as a student. The link works once; after voting it shows "Already voted". It only works while the election is *Voting* and online voting is open; closing voting also closes online voting.
+- Same secret ballot, house-wise candidates and one-vote lock (`FOR UPDATE` + voter roll) as booths; the vote row has no link to the voter. A student who is enabled at a booth cannot also vote online.

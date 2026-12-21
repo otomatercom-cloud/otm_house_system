@@ -4,8 +4,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { imgSrc } from "@/lib/odoo";
 
 type Cand = { id: number; number: number; name: string; class_name: string; house?: { name: string } | null; symbol: string; photo: string };
-type Post = { id: number; name: string; max_choices: number; candidates: Cand[] };
-type Voter = {
+export type Post = { id: number; name: string; max_choices: number; candidates: Cand[] };
+export type Voter = {
   ballot_id: number; name: string; class_name: string; division: string; state: string; photo: string;
   house: { name: string; color: string } | null;
 };
@@ -227,8 +227,8 @@ function Waiting() {
   );
 }
 
-function Ballot({ token, data, voterMode, onDone, onCancelled, onExpired }:
-  { token: string; voterMode?: boolean; data: { voter: Voter; posts: Post[] }; onDone: () => void; onCancelled: () => void; onExpired: () => void }) {
+export function Ballot({ token, data, voterMode, cast, onDone, onCancelled, onExpired }:
+  { token: string; voterMode?: boolean; cast?: (sel: { post_id: number; candidate_ids: number[] }[]) => Promise<{ ok: boolean; error?: string }>; data: { voter: Voter; posts: Post[] }; onDone: () => void; onCancelled: () => void; onExpired: () => void }) {
   const posts = data.posts;
   const [step, setStep] = useState(0); // posts.length = review
   const [sel, setSel] = useState<Record<number, number[]>>({});
@@ -254,7 +254,7 @@ function Ballot({ token, data, voterMode, onDone, onCancelled, onExpired }:
     if (busy) return;
     setBusy(true); setErr("");
     const selections = posts.map((p) => ({ post_id: p.id, candidate_ids: sel[p.id] || [] }));
-    const { json } = await call("cast", { token, selections });
+    const json = cast ? await cast(selections) : (await call("cast", { token, selections })).json;
     setBusy(false);
     if (json.ok) onDone(); else setErr(json.error || "Could not record the vote");
   }

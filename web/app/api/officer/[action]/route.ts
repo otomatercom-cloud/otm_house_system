@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { odooPost } from "@/lib/odoo";
 
-const ALLOWED = new Set(["login", "state", "search", "enable", "release"]);
+const ALLOWED = new Set(["login", "state", "search", "enable", "release", "online_link", "online_toggle"]);
 
 export async function POST(req: NextRequest, ctx: { params: Promise<{ action: string }> }) {
   const { action } = await ctx.params;

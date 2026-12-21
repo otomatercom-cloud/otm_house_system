@@ -4,11 +4,11 @@ import { useSearchParams } from "next/navigation";
 import { imgSrc } from "@/lib/odoo";
 
 type Voter = {
-  ballot_id: number; name: string; class_name: string; division: string; state: string; photo: string;
+  ballot_id: number; name: string; class_name: string; division: string; state: string; photo: string; online?: boolean;
   house: { name: string; color: string } | null;
 };
 type BoothRow = { id: number; name: string; busy: boolean; voter: Voter | null };
-type Totals = { voters: number; voted: number };
+type Totals = { voters: number; voted: number; online_open?: boolean };
 
 const SK = "otm_officer_session";
 
@@ -62,7 +62,14 @@ export default function OfficerConsole() {
       <header className="booth-head">
         <div><b>{name || "Officer Console"}</b><br />
           <small>{session ? `${tot.voted}/${tot.voters} voted` : "Election officer"}</small></div>
-        {session && <button className="bt-btn ghost" onClick={expire}>Lock</button>}
+        {session && <div className="row">
+          <button className={`bt-btn ${tot.online_open ? "green" : "ghost"}`} style={{ padding: "10px 16px", fontSize: 15 }}
+            onClick={async () => {
+              const { status, json } = await call("online_toggle", { election_id: eid, session, open: !tot.online_open });
+              if (status === 401) return expire();
+              if (json.ok) setTot((t) => ({ ...t, online_open: json.online_open }));
+            }}>Online voting: {tot.online_open ? "OPEN" : "CLOSED"}</button>
+          <button className="bt-btn ghost" onClick={expire}>Lock</button></div>}
       </header>
       <div className="booth-body wide">
         {!session
@@ -104,6 +111,8 @@ function Console({ eid, session, booths, err: topErr, onBooths, onExpired }:
   const [voters, setVoters] = useState<Voter[]>([]);
   const [pick, setPick] = useState<Voter | null>(null);
   const [err, setErr] = useState("");
+  const [link, setLink] = useState<{ name: string; url: string } | null>(null);
+  const [copied, setCopied] = useState(false);
   const seq = useRef(0);
 
   useEffect(() => {
@@ -128,6 +137,16 @@ function Console({ eid, session, booths, err: topErr, onBooths, onExpired }:
     setPick(null); setQ(""); setVoters([]);
   }
 
+  async function makeLink(v: Voter) {
+    if (v.online && !confirm("This student already has a link. A new link will make the old one stop working. Continue?")) return;
+    setErr("");
+    const { status, json } = await call("online_link", { election_id: eid, session, ballot_id: v.ballot_id });
+    if (status === 401) return onExpired();
+    if (!json.ok) return setErr(json.error);
+    setLink({ name: v.name, url: json.url }); setCopied(false);
+    setVoters((list) => list.map((x) => (x.ballot_id === v.ballot_id ? { ...x, online: true } : x)));
+  }
+
   async function release(booth: BoothRow) {
     const { status, json } = await call("release", { election_id: eid, session, booth_id: booth.id });
     if (status === 401) return onExpired();
@@ -140,6 +159,19 @@ function Console({ eid, session, booths, err: topErr, onBooths, onExpired }:
       <div className="panel">
         <h2>1. Find the student</h2>
         <input className="bt-input" value={q} onChange={(e) => { setQ(e.target.value); setPick(null); }} autoFocus placeholder="Search name…" />
+        {link && (
+          <div className="link-box">
+            <b>Voting link for {link.name}</b>
+            <p className="muted" style={{ margin: "6px 0" }}>Send this only to the student. It works once, and creating a new link cancels this one. It is shown only now.</p>
+            <input className="bt-input" readOnly value={link.url} onFocus={(e) => e.target.select()} />
+            <div className="row" style={{ marginTop: 10 }}>
+              <button className="bt-btn" onClick={() => { navigator.clipboard?.writeText(link.url); setCopied(true); }}>{copied ? "Copied ✓" : "Copy"}</button>
+              <a className="bt-btn green" style={{ textDecoration: "none" }} target="_blank" rel="noreferrer"
+                href={`https://wa.me/?text=${encodeURIComponent(`Your personal link to vote in the school election (one time, keep it private): ${link.url}`)}`}>WhatsApp</a>
+              <button className="bt-btn ghost" onClick={() => setLink(null)}>Done</button>
+            </div>
+          </div>
+        )}
         {voters.map((v) => (
           <div key={v.ballot_id} className={`voter-row ${pick?.ballot_id === v.ballot_id ? "picked" : ""}`}>
             <Photo v={v} />
@@ -147,7 +179,10 @@ function Console({ eid, session, booths, err: topErr, onBooths, onExpired }:
               <small className="muted">{v.class_name}{v.division ? ` ${v.division}` : ""} · {v.house?.name} House</small></div>
             {v.state === "voted" ? <span className="tag voted">Voted</span>
               : v.state === "enabled" ? <span className="tag enabled">At a booth</span>
-                : <button className="bt-btn green" onClick={() => setPick(v)}>Select</button>}
+                : <div className="row">
+                  <button className="bt-btn green" onClick={() => setPick(v)}>Select</button>
+                  <button className="bt-btn ghost" style={{ padding: "12px 14px", fontSize: 14 }} onClick={() => makeLink(v)}>
+                    {v.online ? "New link" : "Online link"}</button></div>}
           </div>
         ))}
       </div>

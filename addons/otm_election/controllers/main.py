@@ -253,7 +253,7 @@ class OtmElectionApi(http.Controller):
                    ("student_id.name", "ilike", q), ("student_id.admission_no", "=", q),
                    ("student_id.class_name", "=", q)]
             recs = Ballot.search(dom, limit=12, order="id")
-            return {"ok": True, "voters": [self._voter_json(b) for b in recs]}
+            return {"ok": True, "voters": [dict(self._voter_json(b), online=bool(b.online_hash)) for b in recs]}
         return self._run(run)
 
     def _lock_ballot(self, ballot):
@@ -298,6 +298,45 @@ class OtmElectionApi(http.Controller):
             return self._booth_state(booth)
         return self._run(run)
 
+    def _record_votes(self, ballot, selections):
+        """Validate a ballot submission and store anonymous votes + mark the voter as voted.
+        Caller has locked the ballot row and checked it may vote."""
+        student = ballot.student_id
+        posts = ballot.election_id.post_ids.filtered(lambda p: p._applies_to(student))
+        if not isinstance(selections, list):
+            raise ElectionError("Invalid selections")
+        chosen = {}
+        for item in selections:
+            if not isinstance(item, dict):
+                raise ElectionError("Invalid selections")
+            pid = _int(item.get("post_id"))
+            if pid in chosen:
+                raise ElectionError("Duplicate post in selections")
+            ids = item.get("candidate_ids") or []
+            if not isinstance(ids, list):
+                raise ElectionError("Invalid selections")
+            chosen[pid] = [_int(i) for i in ids]
+        if set(chosen) != set(posts.ids):
+            raise ElectionError("Every post must be answered (choose a candidate or NOTA).")
+        Vote = request.env["otm.election.vote"].sudo()
+        vals = []
+        for post in posts:
+            allowed = post._candidates_for(student)
+            ids = chosen[post.id]
+            if len(set(ids)) != len(ids) or len(ids) > post.max_choices:
+                raise ElectionError(f"Too many choices for {post.name}.")
+            if any(i not in allowed.ids for i in ids):
+                raise ElectionError(f"Invalid candidate for {post.name}.")
+            if ids:
+                vals += [{"election_id": post.election_id.id, "post_id": post.id,
+                          "candidate_id": i} for i in ids]
+            else:
+                vals.append({"election_id": post.election_id.id, "post_id": post.id,
+                             "candidate_id": False})
+        Vote.create(vals)
+        ballot.write({"state": "voted", "booth_id": False})
+        ballot.election_id.invalidate_recordset(["voted_count", "turnout"])
+
     @http.route("/otm/election/api/booth/cast", type="http", auth="public", methods=["POST"], csrf=False)
     def booth_cast(self, **kw):
         def run():
@@ -309,43 +348,8 @@ class OtmElectionApi(http.Controller):
             self._lock_ballot(ballot)
             if ballot.state != "enabled" or ballot.booth_id != booth:
                 raise ElectionError("This ballot is no longer active.", 409, "inactive")
-            student = ballot.student_id
-            posts = booth.election_id.post_ids.filtered(lambda p: p._applies_to(student))
-            sel_raw = body.get("selections")
-            if not isinstance(sel_raw, list):
-                raise ElectionError("Invalid selections")
-            chosen = {}
-            for item in sel_raw:
-                if not isinstance(item, dict):
-                    raise ElectionError("Invalid selections")
-                pid = _int(item.get("post_id"))
-                if pid in chosen:
-                    raise ElectionError("Duplicate post in selections")
-                ids = item.get("candidate_ids") or []
-                if not isinstance(ids, list):
-                    raise ElectionError("Invalid selections")
-                chosen[pid] = [_int(i) for i in ids]
-            if set(chosen) != set(posts.ids):
-                raise ElectionError("Every post must be answered (choose a candidate or NOTA).")
-            Vote = request.env["otm.election.vote"].sudo()
-            vals = []
-            for post in posts:
-                allowed = post._candidates_for(student)
-                ids = chosen[post.id]
-                if len(set(ids)) != len(ids) or len(ids) > post.max_choices:
-                    raise ElectionError(f"Too many choices for {post.name}.")
-                if any(i not in allowed.ids for i in ids):
-                    raise ElectionError(f"Invalid candidate for {post.name}.")
-                if ids:
-                    vals += [{"election_id": post.election_id.id, "post_id": post.id,
-                              "candidate_id": i} for i in ids]
-                else:
-                    vals.append({"election_id": post.election_id.id, "post_id": post.id,
-                                 "candidate_id": False})
-            Vote.create(vals)
-            ballot.write({"state": "voted", "booth_id": False})
+            self._record_votes(ballot, body.get("selections"))
             booth.current_ballot_id = False
-            booth.election_id.invalidate_recordset(["voted_count", "turnout"])
             return {"ok": True, "message": "Vote recorded"}
         return self._run(run)
 
@@ -407,7 +411,8 @@ class OtmElectionApi(http.Controller):
         def run():
             e = self._officer_election(self._body())
             return {"ok": True, "election": {"id": e.id, "name": e.name, "voters": e.voter_count,
-                                              "voted": e.voted_count, "is_test": bool(e.source_election_id)},
+                                              "voted": e.voted_count, "is_test": bool(e.source_election_id),
+                                              "online_open": e.online_open},
                     "booths": self._officer_booths(e)}
         return self._run(run)
 
@@ -453,3 +458,60 @@ class OtmElectionApi(http.Controller):
                     "election": {"voters": e.voter_count, "voted": e.voted_count}}
         return self._run(run)
 
+    # ---- online voting (absent students, personal link issued by the officer) ----
+    def _online_ballot(self, token):
+        h = hashlib.sha256(str(token or "").encode()).hexdigest()
+        ballot = request.env["otm.election.ballot"].sudo().search([("online_hash", "=", h)], limit=1)
+        if not token or not ballot:
+            raise ElectionError("This voting link is not valid.", 404, "invalid")
+        e = ballot.election_id
+        if ballot.state == "voted":
+            raise ElectionError("You have already voted. Thank you.", 409, "voted")
+        if e.state != "voting" or not e.online_open:
+            raise ElectionError("Online voting is not open right now.", 409, "closed")
+        return ballot
+
+    @http.route("/otm/election/api/online/state", type="http", auth="public", methods=["POST"], csrf=False)
+    def online_state(self, **kw):
+        def run():
+            ballot = self._online_ballot(self._body().get("token"))
+            e = ballot.election_id
+            if ballot.state == "enabled":
+                raise ElectionError("Your ballot is active at a booth. Please vote there.", 409, "at_booth")
+            return {"ok": True, "election": {"name": e.name, "is_test": bool(e.source_election_id)},
+                    "ballot": {"voter": self._voter_json(ballot), "posts": self._ballot_payload(ballot)}}
+        return self._run(run)
+
+    @http.route("/otm/election/api/online/cast", type="http", auth="public", methods=["POST"], csrf=False)
+    def online_cast(self, **kw):
+        def run():
+            body = self._body()
+            ballot = self._online_ballot(body.get("token"))
+            self._lock_ballot(ballot)
+            if ballot.state != "pending":
+                raise ElectionError("This ballot is no longer available.", 409, "inactive")
+            self._record_votes(ballot, body.get("selections"))
+            return {"ok": True, "message": "Vote recorded"}
+        return self._run(run)
+
+    @http.route("/otm/election/api/officer/online_link", type="http", auth="public", methods=["POST"], csrf=False)
+    def officer_online_link(self, **kw):
+        def run():
+            body = self._body()
+            e = self._officer_election(body)
+            ballot = request.env["otm.election.ballot"].sudo().browse(_int(body.get("ballot_id")))
+            if not ballot.exists() or ballot.election_id != e:
+                raise ElectionError("Voter not found", 404)
+            if ballot.state != "pending":
+                raise ElectionError("Only students who have not voted can get an online link.", 409, ballot.state)
+            return {"ok": True, "url": ballot._issue_online_link(), "online_open": e.online_open}
+        return self._run(run)
+
+    @http.route("/otm/election/api/officer/online_toggle", type="http", auth="public", methods=["POST"], csrf=False)
+    def officer_online_toggle(self, **kw):
+        def run():
+            body = self._body()
+            e = self._officer_election(body)
+            e.online_open = bool(body.get("open"))
+            return {"ok": True, "online_open": e.online_open}
+        return self._run(run)

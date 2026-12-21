@@ -322,3 +322,52 @@ class TestElectionResultView(HttpCase):
         self.assertEqual(set(won.candidate_id.ids), set(demo.candidate_ids.filtered("is_winner").ids))
         w = rows.filtered(lambda r: r.candidate_id == mine[0])
         self.assertEqual((w.votes, w.position, w.result), (2, 1, "won"))
+
+
+@tagged("post_install", "-at_install", "otm_election")
+class TestOnlineVoting(HttpCase):
+    def _post(self, path, data):
+        self.env.flush_all()
+        r = self.url_open(f"/otm/election/api/{path}", data=json.dumps(data),
+                          headers={"Content-Type": "application/json"})
+        self.env.invalidate_all()
+        return r.json()
+
+    def test_online_flow(self):
+        Election = self.env["otm.election"]
+        e = Election.browse(Election.action_create_demo()["res_id"])
+        sess = self._post("officer/login", {"election_id": e.id, "pin": "1234"})["session"]
+        base = {"election_id": e.id, "session": sess}
+        ballot = e.ballot_ids.filtered(lambda b: b.house_id.name == "Demo Blue")[0]
+        # a bad link and a closed window are refused
+        self.assertEqual(self._post("online/state", {"token": "nope"}).get("code"), "invalid")
+        r = self._post("officer/online_link", {**base, "ballot_id": ballot.id})
+        self.assertTrue(r["ok"], r)
+        token = r["url"].rsplit("/", 1)[1]
+        self.assertNotIn(token, str(ballot.sudo().online_hash))  # only the hash is stored
+        self.assertEqual(self._post("online/state", {"token": token}).get("code"), "closed")
+        self.assertTrue(self._post("officer/online_toggle", {**base, "open": True})["online_open"])
+        st = self._post("online/state", {"token": token})
+        self.assertTrue(st["ok"], st)
+        names = [p["name"] for p in st["ballot"]["posts"]]
+        self.assertEqual(sorted(names), ["House Captain", "School Leader"])
+        cap = [p for p in st["ballot"]["posts"] if p["name"] == "House Captain"][0]
+        self.assertTrue(all(c["house"]["name"] == "Demo Blue" for c in cap["candidates"]))
+        # a new link replaces the old one
+        r2 = self._post("officer/online_link", {**base, "ballot_id": ballot.id})
+        self.assertEqual(self._post("online/state", {"token": token}).get("code"), "invalid")
+        token = r2["url"].rsplit("/", 1)[1]
+        # student cannot also be enabled at a booth and vote online at once
+        sel = [{"post_id": p["id"], "candidate_ids": [p["candidates"][0]["id"]]} for p in st["ballot"]["posts"]]
+        bad = [{"post_id": cap["id"], "candidate_ids": [-1]}] + sel[1:]
+        self.assertFalse(self._post("online/cast", {"token": token, "selections": bad})["ok"])
+        self.assertTrue(self._post("online/cast", {"token": token, "selections": sel})["ok"])
+        self.assertEqual(ballot.state, "voted")
+        # second try, and issuing another link after voting, are refused
+        self.assertEqual(self._post("online/cast", {"token": token, "selections": sel}).get("code"), "voted")
+        self.assertFalse(self._post("officer/online_link", {**base, "ballot_id": ballot.id})["ok"])
+        # votes carry no link to the voter
+        self.assertEqual(e.voted_count, 1)
+        # closing voting also closes the online window
+        e.action_close_voting()
+        self.assertFalse(e.online_open)

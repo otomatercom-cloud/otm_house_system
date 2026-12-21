@@ -324,3 +324,4 @@ img { max-width: 100%; }
 .waiting-steps { text-align: left; max-width: 520px; margin: 26px auto 0; color: #94a3b8; line-height: 1.7; font-size: 17px; }
 .waiting-steps b { color: #e5e7eb; }
 .btn.ghost { background: transparent; color: var(--ink); border: 1px solid #cbd5e1; }
+.link-box { margin: 12px 0; padding: 14px; border-radius: 14px; border: 1px solid #1d4ed8; background: #0b1730; }
