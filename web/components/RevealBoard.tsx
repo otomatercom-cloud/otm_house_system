@@ -68,7 +68,7 @@ export default function RevealBoard({ electionId, onAllDone }: { electionId: num
         return (
           <div className="rv-full">
             <button className="rv-close" onClick={closeFocus} aria-label="Close full screen">✕ Close</button>
-            <div className="rv-full-inner"><GroupCard key={`f${g.id}`} g={g} /></div>
+            <div className="rv-full-inner"><GroupCard key={`f${g.id}`} g={g} full /></div>
           </div>
         );
       })()}
@@ -76,9 +76,31 @@ export default function RevealBoard({ electionId, onAllDone }: { electionId: num
   );
 }
 
-function GroupCard({ g, onOpen }: { g: Group; onOpen?: () => void }) {
+function GroupCard({ g, onOpen, full }: { g: Group; onOpen?: () => void; full?: boolean }) {
   const title = g.house ? `${g.post.name} · ${g.house.name}` : g.post.name;
   const done = g.stage >= g.max_stage;
+  if (full) {
+    const counted = g.anim && g.stage === 1 ? "Counting in progress" : g.stage === 0 ? "Counting soon" : done ? "Final result" : "Revealing";
+    return (
+      <div className="lg-stage">
+        <div className="lg-strip">
+          <span className="lg-live">{g.stage === 0 ? "SOON" : done ? "RESULT" : "LIVE"}</span>
+          <span className="lg-strip-t">LOGIC SCHOOL OF MANAGEMENT · HOUSE ELECTION</span>
+          <span className="lg-strip-r">{counted}</span>
+        </div>
+        <div className="lg-body">
+          <div className="lg-head">
+            <div><div className="lg-post">{g.post.name.toUpperCase()}</div><div className="lg-house">{g.house ? g.house.name : "Whole school"}</div></div>
+            {g.house && <span className="lg-dot" style={{ background: g.house.color }} />}
+          </div>
+          {g.stage === 0 && <Waiting g={g} />}
+          {g.stage === 1 && g.anim && <Counting g={g} full />}
+          {g.stage >= 2 && <Reveal g={g} done={done} full />}
+        </div>
+        <div className="lg-foot">{done ? "Congratulations to all candidates." : "Votes are shown in a shuffled order. Final result will be announced shortly."}</div>
+      </div>
+    );
+  }
   return (
     <div className={`rv-card ${done ? "done" : ""} ${onOpen ? "clickable" : ""}`} onClick={onOpen} title={onOpen ? "Click for full screen" : undefined} style={{ ["--c" as string]: g.house?.color || "#14213D" }}>
       <div className="rv-head">
@@ -111,7 +133,7 @@ function Waiting({ g }: { g: Group }) {
   );
 }
 
-function Counting({ g }: { g: Group }) {
+function Counting({ g, full }: { g: Group; full?: boolean }) {
   const stream = g.anim!.stream;
   const [n, setN] = useState(0);
   const streamRef = useRef(stream);
@@ -170,11 +192,12 @@ function Counting({ g }: { g: Group }) {
 
   return (
     <div>
-      <p className="rv-note">Live count: votes are shown one by one in a shuffled order. <b>{n}</b> counted so far.</p>
-      {ordered.map((c) => {
+      <p className="rv-note">{full ? <><b>{n}</b> votes counted</> : <>Live count: votes are shown one by one in a shuffled order. <b>{n}</b> counted so far.</>}</p>
+      {ordered.map((c, idx) => {
         const v = tally.get(c.id) || 0;
         return (
           <div key={c.id} ref={(el) => { if (el) rowRefs.current.set(c.id, el); else rowRefs.current.delete(c.id); }} className={`rv-row ${lead === c.id ? "lead" : ""}`}>
+            {full && <span className="rv-rank lg-rank">{idx + 1}</span>}
             <Avatar src={c.photo} name={c.name} color="#14213D" size={40} />
             <div className="rv-main">
               <div className="rv-top"><b>{c.name}</b><span>{v}</span></div>
@@ -190,11 +213,28 @@ function Counting({ g }: { g: Group }) {
   );
 }
 
-function Reveal({ g, done }: { g: Group; done: boolean }) {
+function Reveal({ g, done, full }: { g: Group; done: boolean; full?: boolean }) {
   const byId = new Map(g.candidates.map((c) => [c.id, c]));
   const hidden = g.candidates.length - g.revealed.length;
   const rows = [...g.revealed].reverse(); // winner at top once revealed
   const total = g.revealed.reduce((s, r) => s + r.votes, 0);
+  if (full && done && rows.length) {
+    const w = rows[0], wc = byId.get(w.id);
+    const others = rows.slice(1);
+    return (
+      <div className="lg-win">
+        <Confetti />
+        <p className="lg-win-lbl">{w.result === "tie" ? "It is a tie" : "The new captain is"}</p>
+        {wc && <Avatar src={wc.photo} name={wc.name} color="#14291F" size={150} />}
+        <div className="lg-win-name">{wc?.name}</div>
+        <span className="lg-win-pill">{w.votes} votes · {w.result === "tie" ? "Tie" : "Elected"}</span>
+        <div className="lg-chips">
+          {others.map((r) => <span key={r.id} className="lg-chip"><i>{r.rank}</i> {byId.get(r.id)?.name} · {r.votes}</span>)}
+        </div>
+        {typeof g.nota === "number" && <p className="lg-nota">NOTA / skipped: {g.nota}</p>}
+      </div>
+    );
+  }
   return (
     <div>
       {done && <Confetti />}
