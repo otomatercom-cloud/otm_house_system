@@ -371,3 +371,6 @@ img { max-width: 100%; }
 .rv-full .rv-note { font-size: 1.05rem; }
 .rv-close { position: fixed; top: 14px; right: 18px; z-index: 1001; background: rgba(255,255,255,.14); color: #fff; border: 0; border-radius: 999px; padding: 8px 18px; font-weight: 700; cursor: pointer; }
 .rv-close:hover { background: rgba(255,255,255,.25); }
+.rv-full .rv-row .avatar { width: 84px !important; height: 84px !important; flex: none; object-fit: cover; }
+.rv-full .rv-row .avatar-fallback { font-size: 28px !important; }
+.rv-full .rv-cand .avatar { width: 72px !important; height: 72px !important; }

@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Avatar from "./Avatar";
-import { imgSrc } from "@/lib/odoo";
 
 const PALETTE = ["#ef4444", "#3b82f6", "#10b981", "#f59e0b", "#8b5cf6", "#ec4899", "#06b6d4", "#84cc16", "#f97316", "#6366f1"];
 const colorOf = (cands: { id: number }[], id: number) => PALETTE[Math.max(0, cands.findIndex((c) => c.id === id)) % PALETTE.length];
@@ -103,7 +102,7 @@ function Waiting({ g }: { g: Group }) {
       <div className="rv-grid">
         {g.candidates.map((c) => (
           <div key={c.id} className="rv-cand">
-            <Avatar src={imgSrc(c.photo, 96)} name={c.name} color="#14213D" size={44} />
+            <Avatar src={c.photo} name={c.name} color="#14213D" size={44} />
             <b>{c.name}</b>
           </div>
         ))}
@@ -176,7 +175,7 @@ function Counting({ g }: { g: Group }) {
         const v = tally.get(c.id) || 0;
         return (
           <div key={c.id} ref={(el) => { if (el) rowRefs.current.set(c.id, el); else rowRefs.current.delete(c.id); }} className={`rv-row ${lead === c.id ? "lead" : ""}`}>
-            <Avatar src={imgSrc(c.photo, 96)} name={c.name} color="#14213D" size={40} />
+            <Avatar src={c.photo} name={c.name} color="#14213D" size={40} />
             <div className="rv-main">
               <div className="rv-top"><b>{c.name}</b><span>{v}</span></div>
               <Bar pct={(v / max) * 100} color={colorOf(g.candidates, c.id)} />
@@ -210,7 +209,7 @@ function Reveal({ g, done }: { g: Group; done: boolean }) {
         return (
           <div key={r.id} className={`rv-row pop ${won ? "win" : ""}`}>
             <span className="rv-rank">{r.rank}</span>
-            <Avatar src={imgSrc(c.photo, 96)} name={c.name} color="#14213D" size={won ? 56 : 44} />
+            <Avatar src={c.photo} name={c.name} color="#14213D" size={won ? 56 : 44} />
             <div className="rv-main">
               <div className="rv-top"><b>{c.name}</b><span><b>{r.votes}</b> votes</span></div>
               <Bar pct={total ? (r.votes / Math.max(...g.revealed.map((x) => x.votes), 1)) * 100 : 0} color={colorOf(g.candidates, r.id)} />
