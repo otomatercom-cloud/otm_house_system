@@ -1,5 +1,6 @@
 import json
 
+from odoo.exceptions import UserError
 from odoo.tests import HttpCase, TransactionCase, tagged
 
 
@@ -431,9 +432,20 @@ class TestStagedReveal(HttpCase):
         self.assertEqual(g["nota"], 2)
         # public election page stays hidden until every group is fully revealed
         self.assertTrue(self._get(f"election/{e.id}")[1]["election"]["reveal"])
+        # winners cannot be shown before every group is revealed
+        with self.assertRaises(UserError):
+            e.action_show_winners()
         groups.action_reveal_all()
+        # all revealed but "Show all winners" not clicked: board stays, no congratulations flag yet
+        _, data = self._get(f"election/{e.id}")
+        self.assertTrue(data["election"]["reveal"])
+        self.assertFalse(self._get(f"reveal/{e.id}")[1]["winners_shown"])
+        grp.action_show_winners()
+        self.assertTrue(self._get(f"reveal/{e.id}")[1]["winners_shown"])
+        # afterwards new visitors get the normal full results page
         _, data = self._get(f"election/{e.id}")
         self.assertFalse(data["election"]["reveal"])
         self.assertTrue(data["election"]["published"])
         groups.action_reset()
+        self.assertFalse(e.winners_shown)
         self.assertTrue(self._get(f"election/{e.id}")[1]["election"]["reveal"])

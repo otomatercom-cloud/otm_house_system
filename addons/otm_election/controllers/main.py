@@ -175,7 +175,7 @@ class OtmElectionApi(http.Controller):
             denied = self._programme_denied(e.programme_id)
             if denied:
                 raise denied
-            return {"ok": True, "election": {"id": e.id, "name": e.name},
+            return {"ok": True, "election": {"id": e.id, "name": e.name}, "winners_shown": bool(e.winners_shown),
                     "groups": [g._payload() for g in e.reveal_ids.sorted(lambda g: (g.post_id.sequence, g.post_id.id, g.id))]}
         return self._run(run)
 

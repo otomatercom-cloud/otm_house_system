@@ -411,6 +411,13 @@
                 <field name="status"/>
                 <field name="stage" column_invisible="1"/>
                 <field name="max_stage" column_invisible="1"/>
+                <field name="all_done" column_invisible="1"/>
+                <field name="winners_shown" column_invisible="1"/>
+                <button name="action_show_winners" type="object" string="Show all winners" icon="fa-trophy"
+                        invisible="not all_done or winners_shown"
+                        confirm="Show the Congratulations screen with all winners on the public page?"/>
+                <button name="action_hide_winners" type="object" string="Hide winners" icon="fa-eye-slash"
+                        invisible="not winners_shown"/>
                 <button name="action_next" type="object" string="Start counting" icon="fa-play" invisible="stage != 0"/>
                 <button name="action_next" type="object" string="Reveal next" icon="fa-step-forward"
                         invisible="stage == 0 or stage >= max_stage"/>

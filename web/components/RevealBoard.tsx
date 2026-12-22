@@ -23,6 +23,7 @@ type Group = {
 export default function RevealBoard({ electionId, onViewResults }: { electionId: number; onViewResults?: () => void }) {
   const [groups, setGroups] = useState<Group[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [winnersShown, setWinnersShown] = useState(false);
   const [focusId, setFocusId] = useState<number | null>(null);
 
   function openFocus(id: number) {
@@ -47,7 +48,7 @@ export default function RevealBoard({ electionId, onViewResults }: { electionId:
       try {
         const r = await fetch(`/api/reveal/${electionId}`, { cache: "no-store" });
         const j = await r.json();
-        if (!stop && j.ok) { setGroups(j.groups); setLoaded(true); }
+        if (!stop && j.ok) { setGroups(j.groups); setWinnersShown(!!j.winners_shown); setLoaded(true); }
       } catch { /* keep the last screen */ }
     }
     load();
@@ -56,22 +57,22 @@ export default function RevealBoard({ electionId, onViewResults }: { electionId:
   }, [electionId]);
 
   const allDone = loaded && groups.length > 0 && groups.every((g) => g.stage >= g.max_stage);
-  // when everything is revealed, a full-screen group view moves on to the Congratulations screen
+  // the admin clicked "Show all winners": a full-screen group view moves on to the Congratulations screen
   useEffect(() => {
-    if (!allDone) return;
-    const t = setTimeout(() => setFocusId((f) => (f !== null && f !== -1 ? -1 : f)), 8000);
-    return () => clearTimeout(t);
-  }, [allDone]);
+    if (winnersShown) setFocusId((f) => (f !== null && f !== -1 ? -1 : f));
+  }, [winnersShown]);
 
   if (!loaded) return <p className="muted" style={{ textAlign: "center" }}>Loading…</p>;
   return (
     <div className="reveal-wrap">
-      {allDone && (
-        <div className="lg-cta">
-          <b>All results are announced.</b>
-          <button className="btn" onClick={() => openFocus(-1)}>Congratulations screen</button>
-          {onViewResults && <button className="btn ghost" onClick={onViewResults}>View full results</button>}
-        </div>
+      {winnersShown && allDone && (
+        <>
+          <div className="lg-cta">
+            <button className="btn" onClick={() => openFocus(-1)}>Show full screen</button>
+            {onViewResults && <button className="btn ghost" onClick={onViewResults}>View full results</button>}
+          </div>
+          <Congrats groups={groups} />
+        </>
       )}
       {groups.map((g) => <GroupCard key={g.id} g={g} onOpen={() => openFocus(g.id)} />)}
       {focusId === -1 && (

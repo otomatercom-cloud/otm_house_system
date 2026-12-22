@@ -160,6 +160,23 @@ class OtmElectionReveal(models.Model):
     def action_reset(self):
         self._check_manager()
         self.write({"stage": 0, "seed": 0})
+        self.mapped("election_id").write({"winners_shown": False})
+
+    all_done = fields.Boolean(compute="_compute_all_done")
+    winners_shown = fields.Boolean(related="election_id.winners_shown")
+
+    @api.depends("election_id.reveal_ids.stage", "election_id.reveal_ids.max_stage")
+    def _compute_all_done(self):
+        for rec in self:
+            rec.all_done = all(r.stage >= r.max_stage for r in rec.election_id.reveal_ids)
+
+    def action_show_winners(self):
+        self._check_manager()
+        self.mapped("election_id").action_show_winners()
+
+    def action_hide_winners(self):
+        self._check_manager()
+        self.mapped("election_id").write({"winners_shown": False})
 
 
 class OtmElectionRevealMixin(models.Model):
@@ -170,6 +187,17 @@ class OtmElectionRevealMixin(models.Model):
         help="On Publish, results are NOT shown at once. You reveal them group by group from "
              "Elections > Result Reveal (counting animation, then last place up to the winner).")
     reveal_ids = fields.One2many("otm.election.reveal", "election_id")
+    winners_shown = fields.Boolean(
+        copy=False, help="Set by 'Show all winners' once every group is revealed. The public result page then "
+                         "shows the Congratulations screen and later visitors see the normal full results.")
+
+    def action_show_winners(self):
+        for rec in self:
+            if not self.env.user.has_group("otm_election.group_election_manager"):
+                raise UserError(_("Only election managers can do this."))
+            if any(r.stage < r.max_stage for r in rec.reveal_ids):
+                raise UserError(_("Reveal every group first, then show all winners."))
+            rec.winners_shown = True
 
     def action_publish(self):
         res = super().action_publish()
@@ -193,7 +221,7 @@ class OtmElectionRevealMixin(models.Model):
 
     def _reveal_pending(self):
         self.ensure_one()
-        return bool(self.staged_reveal and self.reveal_ids.filtered(lambda r: r.stage < r.max_stage))
+        return bool(self.staged_reveal and self.reveal_ids and not (self.winners_shown and not self.reveal_ids.filtered(lambda r: r.stage < r.max_stage)))
 
     def action_open_reveal(self):
         self.ensure_one()
