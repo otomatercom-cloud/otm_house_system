@@ -354,3 +354,20 @@ img { max-width: 100%; }
 .confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .confetti i { position: absolute; top: -12px; width: 8px; height: 14px; border-radius: 2px; animation: rvfall linear infinite; }
 @keyframes rvfall { to { transform: translateY(520px) rotate(540deg); opacity: .8; } }
+.rv-bar { height: 14px; border-radius: 999px; background: #e2e8f0; overflow: hidden; margin-top: 6px; }
+.rv-bar i { display: block; height: 100%; border-radius: 999px; transition: width .9s cubic-bezier(.2,.8,.2,1); position: relative; }
+.rv-bar i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent); animation: rvshine 2.2s linear infinite; }
+@keyframes rvshine { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.rv-card.clickable { cursor: pointer; transition: transform .15s, box-shadow .15s; }
+.rv-card.clickable:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(15,23,42,.14); }
+.rv-hint { font-size: .72rem; color: #94a3b8; margin: -4px 0 8px; }
+.rv-full { position: fixed; inset: 0; z-index: 1000; background: radial-gradient(circle at 50% 0%, #1e2a4a, #0b1226 70%); overflow-y: auto; display: flex; justify-content: center; padding: 56px 24px 32px; }
+.rv-full-inner { width: min(980px, 100%); }
+.rv-full .rv-card { font-size: 1.35rem; padding: 28px 32px; }
+.rv-full .rv-card h3 { font-size: 2.1rem; }
+.rv-full .rv-row { padding: 16px 18px; margin-bottom: 14px; }
+.rv-full .rv-top { font-size: 1.5rem; }
+.rv-full .rv-bar { height: 26px; margin-top: 10px; }
+.rv-full .rv-note { font-size: 1.05rem; }
+.rv-close { position: fixed; top: 14px; right: 18px; z-index: 1001; background: rgba(255,255,255,.14); color: #fff; border: 0; border-radius: 999px; padding: 8px 18px; font-weight: 700; cursor: pointer; }
+.rv-close:hover { background: rgba(255,255,255,.25); }

@@ -3,6 +3,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Avatar from "./Avatar";
 import { imgSrc } from "@/lib/odoo";
 
+const PALETTE = ["#ef4444", "#3b82f6", "#10b981", "#f59e0b", "#8b5cf6", "#ec4899", "#06b6d4", "#84cc16", "#f97316", "#6366f1"];
+const colorOf = (cands: { id: number }[], id: number) => PALETTE[Math.max(0, cands.findIndex((c) => c.id === id)) % PALETTE.length];
+function Bar({ pct, color }: { pct: number; color: string }) {
+  return (
+    <div className="rv-bar"><i style={{ width: `${pct}%`, background: `linear-gradient(90deg, ${color}, ${color}cc)` }} /></div>
+  );
+}
+
 type RCand = { id: number; number: number; name: string; photo: string; house: string };
 type Group = {
   id: number; stage: number; max_stage: number; nota?: number;
@@ -16,6 +24,23 @@ type Group = {
 export default function RevealBoard({ electionId, onAllDone }: { electionId: number; onAllDone?: () => void }) {
   const [groups, setGroups] = useState<Group[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [focusId, setFocusId] = useState<number | null>(null);
+
+  function openFocus(id: number) {
+    setFocusId(id);
+    try { document.documentElement.requestFullscreen?.(); } catch { /* optional */ }
+  }
+  function closeFocus() {
+    setFocusId(null);
+    try { if (document.fullscreenElement) document.exitFullscreen(); } catch { /* optional */ }
+  }
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setFocusId(null); };
+    const onFs = () => { if (!document.fullscreenElement) setFocusId(null); };
+    window.addEventListener("keydown", onKey);
+    document.addEventListener("fullscreenchange", onFs);
+    return () => { window.removeEventListener("keydown", onKey); document.removeEventListener("fullscreenchange", onFs); };
+  }, []);
 
   useEffect(() => {
     let stop = false;
@@ -37,22 +62,33 @@ export default function RevealBoard({ electionId, onAllDone }: { electionId: num
   if (!loaded) return <p className="muted" style={{ textAlign: "center" }}>Loading…</p>;
   return (
     <div className="reveal-wrap">
-      {groups.map((g) => <GroupCard key={g.id} g={g} />)}
+      {groups.map((g) => <GroupCard key={g.id} g={g} onOpen={() => openFocus(g.id)} />)}
+      {focusId !== null && (() => {
+        const g = groups.find((x) => x.id === focusId);
+        if (!g) return null;
+        return (
+          <div className="rv-full">
+            <button className="rv-close" onClick={closeFocus} aria-label="Close full screen">✕ Close</button>
+            <div className="rv-full-inner"><GroupCard key={`f${g.id}`} g={g} /></div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
 
-function GroupCard({ g }: { g: Group }) {
+function GroupCard({ g, onOpen }: { g: Group; onOpen?: () => void }) {
   const title = g.house ? `${g.post.name} · ${g.house.name}` : g.post.name;
   const done = g.stage >= g.max_stage;
   return (
-    <div className={`rv-card ${done ? "done" : ""}`} style={{ ["--c" as string]: g.house?.color || "#14213D" }}>
+    <div className={`rv-card ${done ? "done" : ""} ${onOpen ? "clickable" : ""}`} onClick={onOpen} title={onOpen ? "Click for full screen" : undefined} style={{ ["--c" as string]: g.house?.color || "#14213D" }}>
       <div className="rv-head">
         <h3>{title}</h3>
         <span className={`rv-pill s${Math.min(g.stage, 2)}`}>
           {g.stage === 0 ? "Counting soon" : g.stage === 1 ? "Counting…" : done ? "Result" : "Revealing…"}
         </span>
       </div>
+      {onOpen && <p className="rv-hint">Click for full screen</p>}
       {g.stage === 0 && <Waiting g={g} />}
       {g.stage === 1 && g.anim && <Counting g={g} />}
       {g.stage >= 2 && <Reveal g={g} done={done} />}
@@ -87,7 +123,7 @@ function Counting({ g }: { g: Group }) {
   useEffect(() => {
     const len = streamRef.current.length;
     setN(0);
-    const delay = Math.max(40, Math.min(400, Math.floor(12000 / Math.max(len, 1))));
+    const delay = Math.max(350, Math.min(1300, Math.floor(32000 / Math.max(len, 1))));
     let i = 0;
     const t = setInterval(() => {
       i += 1; setN(i);
@@ -120,7 +156,7 @@ function Counting({ g }: { g: Group }) {
             <Avatar src={imgSrc(c.photo, 96)} name={c.name} color="#14213D" size={40} />
             <div className="rv-main">
               <div className="rv-top"><b>{c.name}</b><span>{v}</span></div>
-              <div className="ebar"><i style={{ width: `${(v / max) * 100}%`, transition: "width .25s" }} /></div>
+              <Bar pct={(v / max) * 100} color={colorOf(g.candidates, c.id)} />
             </div>
             {lead === c.id && <span className="rv-lead">Leading</span>}
           </div>
@@ -154,7 +190,7 @@ function Reveal({ g, done }: { g: Group; done: boolean }) {
             <Avatar src={imgSrc(c.photo, 96)} name={c.name} color="#14213D" size={won ? 56 : 44} />
             <div className="rv-main">
               <div className="rv-top"><b>{c.name}</b><span><b>{r.votes}</b> votes</span></div>
-              <div className="ebar"><i style={{ width: `${total ? (r.votes / Math.max(...g.revealed.map((x) => x.votes), 1)) * 100 : 0}%` }} /></div>
+              <Bar pct={total ? (r.votes / Math.max(...g.revealed.map((x) => x.votes), 1)) * 100 : 0} color={colorOf(g.candidates, r.id)} />
             </div>
             {won && done && <span className="elected">Elected</span>}
             {tie && done && <span className="elected" style={{ background: "#B45309" }}>Tie</span>}
