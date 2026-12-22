@@ -20,7 +20,7 @@ type Group = {
   anim: { stream: number[]; shown_pct: number } | null;
 };
 
-export default function RevealBoard({ electionId, onAllDone }: { electionId: number; onAllDone?: () => void }) {
+export default function RevealBoard({ electionId, onViewResults }: { electionId: number; onViewResults?: () => void }) {
   const [groups, setGroups] = useState<Group[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [focusId, setFocusId] = useState<number | null>(null);
@@ -56,13 +56,31 @@ export default function RevealBoard({ electionId, onAllDone }: { electionId: num
   }, [electionId]);
 
   const allDone = loaded && groups.length > 0 && groups.every((g) => g.stage >= g.max_stage);
-  useEffect(() => { if (allDone) onAllDone?.(); }, [allDone, onAllDone]);
+  // when everything is revealed, a full-screen group view moves on to the Congratulations screen
+  useEffect(() => {
+    if (!allDone) return;
+    const t = setTimeout(() => setFocusId((f) => (f !== null && f !== -1 ? -1 : f)), 8000);
+    return () => clearTimeout(t);
+  }, [allDone]);
 
   if (!loaded) return <p className="muted" style={{ textAlign: "center" }}>Loading…</p>;
   return (
     <div className="reveal-wrap">
+      {allDone && (
+        <div className="lg-cta">
+          <b>All results are announced.</b>
+          <button className="btn" onClick={() => openFocus(-1)}>Congratulations screen</button>
+          {onViewResults && <button className="btn ghost" onClick={onViewResults}>View full results</button>}
+        </div>
+      )}
       {groups.map((g) => <GroupCard key={g.id} g={g} onOpen={() => openFocus(g.id)} />)}
-      {focusId !== null && (() => {
+      {focusId === -1 && (
+        <div className="rv-full">
+          <button className="rv-close" onClick={closeFocus} aria-label="Close full screen">✕ Close</button>
+          <div className="rv-full-inner"><Congrats groups={groups} /></div>
+        </div>
+      )}
+      {focusId !== null && focusId !== -1 && (() => {
         const g = groups.find((x) => x.id === focusId);
         if (!g) return null;
         return (
@@ -72,6 +90,39 @@ export default function RevealBoard({ electionId, onAllDone }: { electionId: num
           </div>
         );
       })()}
+    </div>
+  );
+}
+
+function Congrats({ groups }: { groups: Group[] }) {
+  const winners = [...groups]
+    .sort((a, b) => (a.house ? 1 : 0) - (b.house ? 1 : 0))
+    .flatMap((g) => g.revealed.filter((r) => r.result === "won" || r.result === "tie").map((r) => ({
+      g, r, c: g.candidates.find((c) => c.id === r.id),
+    })))
+    .filter((w) => w.c);
+  return (
+    <div className="lg-stage lg-congrats">
+      <Confetti />
+      <div className="lg-strip">
+        <span className="lg-live">RESULT</span>
+        <span className="lg-strip-t">LOGIC SCHOOL OF MANAGEMENT · HOUSE ELECTION</span>
+      </div>
+      <div className="lg-body" style={{ textAlign: "center" }}>
+        <div className="lg-house" style={{ fontSize: "3rem" }}>Congratulations!</div>
+        <p className="lg-win-lbl" style={{ marginTop: 8 }}>to our newly elected leaders, and to every candidate who stood for the school.</p>
+        <div className="lg-wgrid">
+          {winners.map(({ g, r, c }) => (
+            <div key={`${g.id}-${r.id}`} className="lg-wcard" style={{ ["--c" as string]: g.house?.color || "#FFE600" }}>
+              <Avatar src={c!.photo} name={c!.name} color="#14291F" size={110} />
+              <b>{c!.name}</b>
+              <span>{g.post.name}{g.house ? ` · ${g.house.name}` : ""}</span>
+              <em>{r.votes} votes</em>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="lg-foot">Thank you to every student who voted.</div>
     </div>
   );
 }
