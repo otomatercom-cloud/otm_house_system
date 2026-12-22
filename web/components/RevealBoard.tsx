@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Avatar from "./Avatar";
 import { imgSrc } from "@/lib/odoo";
 
@@ -146,13 +146,36 @@ function Counting({ g }: { g: Group }) {
   const hasNota = stream.includes(0);
   const finished = n >= stream.length;
 
+  // rows are sorted by live votes; FLIP animation slides them up/down smoothly
+  const ordered = useMemo(
+    () => g.candidates.map((c, i) => ({ c, i })).sort((a, b) => (tally.get(b.c.id) || 0) - (tally.get(a.c.id) || 0) || a.i - b.i).map((x) => x.c),
+    [g.candidates, tally],
+  );
+  const rowRefs = useRef(new Map<number, HTMLDivElement>());
+  const prevTops = useRef(new Map<number, number>());
+  const orderKey = ordered.map((c) => c.id).join(",");
+  useLayoutEffect(() => {
+    rowRefs.current.forEach((el, id) => {
+      const top = el.getBoundingClientRect().top;
+      const prev = prevTops.current.get(id);
+      if (prev !== undefined && Math.abs(prev - top) > 1) {
+        el.style.transition = "none";
+        el.style.transform = `translateY(${prev - top}px)`;
+        void el.offsetHeight;
+        el.style.transition = "transform .9s cubic-bezier(.2,.8,.2,1)";
+        el.style.transform = "";
+      }
+      prevTops.current.set(id, el.getBoundingClientRect().top);
+    });
+  }, [orderKey]);
+
   return (
     <div>
       <p className="rv-note">Live count: votes are shown one by one in a shuffled order. <b>{n}</b> counted so far.</p>
-      {g.candidates.map((c) => {
+      {ordered.map((c) => {
         const v = tally.get(c.id) || 0;
         return (
-          <div key={c.id} className={`rv-row ${lead === c.id ? "lead" : ""}`}>
+          <div key={c.id} ref={(el) => { if (el) rowRefs.current.set(c.id, el); else rowRefs.current.delete(c.id); }} className={`rv-row ${lead === c.id ? "lead" : ""}`}>
             <Avatar src={imgSrc(c.photo, 96)} name={c.name} color="#14213D" size={40} />
             <div className="rv-main">
               <div className="rv-top"><b>{c.name}</b><span>{v}</span></div>
