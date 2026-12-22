@@ -19,3 +19,5 @@ access_otm_election_volunteer_mgr,otm.election.volunteer manager,model_otm_elect
 access_otm_election_volunteer_user,otm.election.volunteer user,model_otm_election_volunteer,group_election_user,1,0,0,0
 access_otm_election_result_user,otm.election.result user,model_otm_election_result,group_election_user,1,0,0,0
 access_otm_election_result_mgr,otm.election.result manager,model_otm_election_result,group_election_manager,1,0,0,0
+access_otm_election_reveal_mgr,otm.election.reveal manager,model_otm_election_reveal,group_election_manager,1,1,1,1
+access_otm_election_reveal_user,otm.election.reveal user,model_otm_election_reveal,group_election_user,1,0,0,0

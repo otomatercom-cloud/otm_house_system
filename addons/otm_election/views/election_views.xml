@@ -187,6 +187,9 @@
                     <button name="action_close_online" type="object" string="Close Online Voting"
                             invisible="not online_open"/>
                     <field name="online_open" invisible="1"/>
+                    <button name="action_open_reveal" type="object" string="Result Reveal"
+                            invisible="state != 'published' or not staged_reveal"/>
+                    <field name="staged_reveal" invisible="1"/>
                     <button name="action_create_test_copy" type="object" string="Create Test Copy"
                             invisible="source_election_id or not post_ids or not id"
                             confirm="A separate TEST election is created with the same posts, candidates and real students. Real votes are not affected. Continue?"/>
@@ -230,6 +233,7 @@
                             <field name="has_pin" invisible="1"/>
                             <field name="officer_pin" password="True" placeholder="Set / change PIN (4-8 digits)"/>
                             <field name="officer_url" widget="CopyClipboardChar"/>
+                            <field name="staged_reveal" invisible="source_election_id"/>
                             <field name="source_election_id" invisible="not source_election_id"/>
                             <field name="test_pin" invisible="not source_election_id"/>
                         </group>
@@ -392,5 +396,37 @@
         <field name="context">{'search_default_real_only': 1, 'search_default_group_election': 1, 'search_default_group_post': 1}</field>
         <field name="help" type="html"><p class="o_view_nocontent_smiling_face">No results yet</p>
             <p>Results appear here after an election is closed.</p></field>
+    </record>
+
+    <!-- Staged result reveal -->
+    <record id="view_otm_election_reveal_list" model="ir.ui.view">
+        <field name="name">otm.election.reveal.list</field>
+        <field name="model">otm.election.reveal</field>
+        <field name="arch" type="xml">
+            <list create="0" delete="0" editable="bottom">
+                <field name="election_id" readonly="1"/>
+                <field name="post_id" readonly="1"/>
+                <field name="house_id" readonly="1"/>
+                <field name="partial_pct" readonly="stage != 0"/>
+                <field name="status"/>
+                <field name="stage" column_invisible="1"/>
+                <field name="max_stage" column_invisible="1"/>
+                <button name="action_next" type="object" string="Start counting" icon="fa-play" invisible="stage != 0"/>
+                <button name="action_next" type="object" string="Reveal next" icon="fa-step-forward"
+                        invisible="stage == 0 or stage >= max_stage"/>
+                <button name="action_reveal_all" type="object" string="Reveal all" icon="fa-fast-forward"
+                        invisible="stage >= max_stage"/>
+                <button name="action_reset" type="object" string="Reset" icon="fa-undo" invisible="stage == 0"
+                        confirm="Hide this result again?"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_otm_election_reveal" model="ir.actions.act_window">
+        <field name="name">Result Reveal</field>
+        <field name="res_model">otm.election.reveal</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html"><p class="o_view_nocontent_smiling_face">Nothing to reveal yet</p>
+            <p>Publish a closed election (with "Staged result reveal" on) to control its reveal here.</p></field>
     </record>
 </odoo>

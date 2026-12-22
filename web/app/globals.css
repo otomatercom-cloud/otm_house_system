@@ -325,3 +325,32 @@ img { max-width: 100%; }
 .waiting-steps b { color: #e5e7eb; }
 .btn.ghost { background: transparent; color: var(--ink); border: 1px solid #cbd5e1; }
 .link-box { margin: 12px 0; padding: 14px; border-radius: 14px; border: 1px solid #1d4ed8; background: #0b1730; }
+
+/* ---- staged result reveal ---- */
+.reveal-wrap { display: grid; gap: 18px; max-width: 900px; margin: 0 auto; }
+.rv-card { position: relative; overflow: hidden; background: #fff; border: 1px solid #e5e7eb; border-top: 5px solid var(--c); border-radius: 18px; padding: 18px 20px; }
+.rv-card.done { border-color: var(--c); box-shadow: 0 8px 30px rgba(20,33,61,.12); }
+.rv-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+.rv-head h3 { margin: 0; font-size: 22px; }
+.rv-pill { font-size: 12px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; padding: 5px 10px; border-radius: 999px; background: #e2e8f0; color: #334155; }
+.rv-pill.s1 { background: #fef3c7; color: #92400e; animation: rvblink 1.2s ease-in-out infinite; }
+.rv-pill.s2 { background: #dcfce7; color: #166534; }
+@keyframes rvblink { 50% { opacity: .55; } }
+.rv-note { color: #64748b; margin: 6px 0 12px; }
+.rv-hold { margin-top: 12px; font-weight: 700; color: #92400e; animation: rvblink 1.4s ease-in-out infinite; }
+.rv-grid { display: flex; flex-wrap: wrap; gap: 10px; }
+.rv-cand { display: flex; align-items: center; gap: 10px; background: #f8fafc; border-radius: 12px; padding: 8px 12px; }
+.rv-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; margin-top: 8px; background: #f8fafc; }
+.rv-row.lead { background: #ecfdf5; outline: 2px solid #34d399; }
+.rv-row.hidden { background: repeating-linear-gradient(45deg, #f1f5f9, #f1f5f9 10px, #e8edf3 10px, #e8edf3 20px); color: #94a3b8; min-height: 56px; }
+.rv-row.win { background: #fffbeb; outline: 3px solid #f59e0b; transform: scale(1.02); }
+.rv-row.pop { animation: rvpop .7s cubic-bezier(.2,1.3,.4,1); }
+@keyframes rvpop { from { opacity: 0; transform: translateY(-14px) scale(.9); } to { opacity: 1; } }
+.rv-main { flex: 1; min-width: 0; }
+.rv-top { display: flex; justify-content: space-between; gap: 8px; }
+.rv-q { width: 40px; height: 40px; border-radius: 50%; background: #cbd5e1; display: grid; place-items: center; font-weight: 800; font-size: 20px; color: #64748b; }
+.rv-rank { width: 28px; text-align: center; font-weight: 800; color: #64748b; }
+.rv-lead { font-size: 12px; font-weight: 800; color: #047857; text-transform: uppercase; }
+.confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.confetti i { position: absolute; top: -12px; width: 8px; height: 14px; border-radius: 2px; animation: rvfall linear infinite; }
+@keyframes rvfall { to { transform: translateY(520px) rotate(540deg); opacity: .8; } }

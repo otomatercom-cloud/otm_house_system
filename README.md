@@ -80,3 +80,10 @@ banner, `/news` list and `/news/[id]` article pages. Story HTML is sanitised by 
 - Officer Console (`/booth/officer?e=<id>`): header button **Online voting: OPEN/CLOSED**; search a student, click **Online link** (pending voters only) to get a personal link `/vote/<token>` with Copy and WhatsApp buttons. A new link cancels the old one. Odoo: election form **Open/Close Online Voting**; voter roll list has an **Online link** row button (managers; shows the link once).
 - Only the SHA-256 of the link is stored (`online_hash`), so even admins cannot vote as a student. The link works once; after voting it shows "Already voted". It only works while the election is *Voting* and online voting is open; closing voting also closes online voting.
 - Same secret ballot, house-wise candidates and one-vote lock (`FOR UPDATE` + voter roll) as booths; the vote row has no link to the voter. A student who is enabled at a booth cannot also vote online.
+
+## Staged result reveal (suspense)
+
+- Election option **Staged result reveal** (default on). On **Publish**, nothing is shown at once: the public page `/elections/<id>` shows each post (and each house for house posts) as "Counting soon".
+- **Elections → Result Reveal** (managers): per group buttons **Start counting** → live counting animation (real votes in shuffled order, up to *Animation shows %*, default 75, so the lead can change) → **Reveal next** (last place first, up to the winner with confetti) / **Reveal all** / **Reset**. The website follows every 3 s.
+- Nothing is sent to the website before it is revealed (the animation stream is only served at the counting stage and contains just the partial shuffled votes). After all groups are revealed the page shows the normal full results (turnout, NOTA).
+- Untick *Staged result reveal* before Publish to show everything at once.

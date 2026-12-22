@@ -54,7 +54,7 @@ export type EPost = {
 };
 export type EElection = {
   id: number; name: string; state: string; date: string; programme: string;
-  published: boolean; turnout: number | null; voters: number | null; voted: number | null;
+  published: boolean; reveal?: boolean; turnout: number | null; voters: number | null; voted: number | null;
 };
 
 /** Map an Odoo image path to our same-origin proxy route. */

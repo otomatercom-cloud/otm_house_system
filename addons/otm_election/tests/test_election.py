@@ -127,6 +127,7 @@ class TestElection(HttpCase):
         # public API hides results until published
         res = self.url_open(f"/otm/election/api/election/{self.el.id}").json()
         self.assertNotIn("votes", res["posts"][0]["candidates"][0])
+        self.el.staged_reveal = False
         self.el.action_publish()
         self.env.invalidate_all()
         res = self.url_open(f"/otm/election/api/election/{self.el.id}").json()
@@ -371,3 +372,68 @@ class TestOnlineVoting(HttpCase):
         # closing voting also closes the online window
         e.action_close_voting()
         self.assertFalse(e.online_open)
+
+
+@tagged("post_install", "-at_install", "otm_election")
+class TestStagedReveal(HttpCase):
+    def _get(self, path):
+        self.env.flush_all()
+        r = self.url_open(f"/otm/election/api/{path}")
+        self.env.invalidate_all()
+        return r.status_code, r.json()
+
+    def test_reveal_flow(self):
+        Election = self.env["otm.election"]
+        e = Election.browse(Election.action_create_demo()["res_id"])
+        e.programme_id.visibility = "public"
+        Vote = self.env["otm.election.vote"].sudo()
+        post = e.post_ids.filtered(lambda p: p.scope != "house")
+        cands = post.candidate_ids
+        for c, n in zip(cands, (5, 3, 1)):
+            for _i in range(n):
+                Vote.create({"election_id": e.id, "post_id": post.id, "candidate_id": c.id})
+        for _i in range(2):
+            Vote.create({"election_id": e.id, "post_id": post.id, "candidate_id": False})
+        e.action_close_voting()
+        e.action_publish()
+        groups = e.reveal_ids
+        self.assertEqual(len(groups), 1 + 3)  # school post + 3 houses
+        # nothing leaks while hidden
+        _, data = self._get(f"election/{e.id}")
+        self.assertTrue(data["election"]["reveal"])
+        self.assertFalse(data["election"]["published"])
+        self.assertNotIn("votes", str(data["posts"]))
+        _, rv = self._get(f"reveal/{e.id}")
+        g = [x for x in rv["groups"] if x["post"]["scope"] != "house"][0]
+        self.assertEqual((g["stage"], g["revealed"], g["anim"]), (0, [], None))
+        # counting animation: real shuffled votes only, no final numbers
+        grp = groups.filtered(lambda r: r.post_id == post)
+        grp.action_start()
+        _, rv = self._get(f"reveal/{e.id}")
+        g = [x for x in rv["groups"] if x["id"] == grp.id][0]
+        self.assertEqual(g["stage"], 1)
+        self.assertEqual(g["revealed"], [])
+        stream = g["anim"]["stream"]
+        self.assertEqual(len(stream), int(11 * 75 / 100))
+        self.assertTrue(set(stream) <= set(cands.ids) | {0})
+        # reveal from last place up
+        grp.action_next()
+        _, rv = self._get(f"reveal/{e.id}")
+        g = [x for x in rv["groups"] if x["id"] == grp.id][0]
+        self.assertIsNone(g["anim"])
+        self.assertEqual([(r["votes"]) for r in g["revealed"]], [1])
+        grp.action_next()
+        grp.action_next()
+        _, rv = self._get(f"reveal/{e.id}")
+        g = [x for x in rv["groups"] if x["id"] == grp.id][0]
+        self.assertEqual([r["votes"] for r in g["revealed"]], [1, 3, 5])
+        self.assertEqual(g["revealed"][-1]["result"], "won")
+        self.assertEqual(g["nota"], 2)
+        # public election page stays hidden until every group is fully revealed
+        self.assertTrue(self._get(f"election/{e.id}")[1]["election"]["reveal"])
+        groups.action_reveal_all()
+        _, data = self._get(f"election/{e.id}")
+        self.assertFalse(data["election"]["reveal"])
+        self.assertTrue(data["election"]["published"])
+        groups.action_reset()
+        self.assertTrue(self._get(f"election/{e.id}")[1]["election"]["reveal"])

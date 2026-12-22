@@ -145,7 +145,8 @@ class OtmElectionApi(http.Controller):
             denied = self._programme_denied(e.programme_id)
             if denied:
                 raise denied
-            published = e.state == "published"
+            reveal = e.state == "published" and e._reveal_pending()
+            published = e.state == "published" and not reveal
             posts = []
             for p in e.post_ids.sorted("sequence"):
                 cands = p.candidate_ids.filtered(lambda c: c.state == "approved").sorted(
@@ -157,11 +158,25 @@ class OtmElectionApi(http.Controller):
                 posts.append(item)
             return {"ok": True, "election": {
                 "id": e.id, "name": e.name, "state": e.state, "date": str(e.date) if e.date else "",
-                "programme": e.programme_id.name, "published": published,
+                "programme": e.programme_id.name, "published": published, "reveal": reveal,
                 "turnout": round(e.turnout, 1) if published else None,
                 "voters": e.voter_count if published else None,
                 "voted": e.voted_count if published else None,
             }, "posts": posts}
+        return self._run(run)
+
+    @http.route("/otm/election/api/reveal/<int:election_id>", type="http", auth="public",
+                methods=["GET"], csrf=False)
+    def reveal(self, election_id, **kw):
+        def run():
+            e = request.env["otm.election"].sudo().browse(election_id)
+            if not e.exists() or e.state != "published" or e.source_election_id or not e.staged_reveal:
+                raise ElectionError("Not found", 404)
+            denied = self._programme_denied(e.programme_id)
+            if denied:
+                raise denied
+            return {"ok": True, "election": {"id": e.id, "name": e.name},
+                    "groups": [g._payload() for g in e.reveal_ids.sorted(lambda g: (g.post_id.sequence, g.post_id.id, g.id))]}
         return self._run(run)
 
     @http.route("/otm/election/img/<string:kind>/<int:cid>", type="http", auth="public",

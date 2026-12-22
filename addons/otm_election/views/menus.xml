@@ -8,6 +8,8 @@
               action="action_otm_election_test" sequence="15"/>
     <menuitem id="menu_otm_election_results" name="Election Results" parent="menu_otm_election_root"
               action="action_otm_election_result" sequence="17" groups="otm_election.group_election_user"/>
+    <menuitem id="menu_otm_election_reveal" name="Result Reveal" parent="menu_otm_election_root"
+              action="action_otm_election_reveal" sequence="18" groups="otm_election.group_election_manager"/>
     <menuitem id="menu_otm_election_candidates" name="Candidates" parent="menu_otm_election_root"
               action="action_otm_election_candidate" sequence="20"/>
     <menuitem id="menu_otm_election_booths" name="Booths" parent="menu_otm_election_root"

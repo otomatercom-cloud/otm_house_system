@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Avatar from "@/components/Avatar";
+import RevealLive from "@/components/RevealLive";
 import { ECandidate, EElection, EPost, odooGet } from "@/lib/odoo";
 
 type Props = { params: Promise<{ id: string }> };
@@ -33,11 +34,13 @@ export default async function ElectionDetail({ params }: Props) {
             <div><b>{e.voted}</b><span>{e.voters ? `of ${e.voters} voted` : "Votes cast"}</span></div>
             <div><b>{posts.length}</b><span>Posts filled</span></div>
           </div>
-        ) : <p className="lead" style={{ marginTop: 16 }}>{e.state === "voting" ? "Voting is in progress. Results will be announced after counting."
+        ) : e.reveal ? <p className="lead" style={{ marginTop: 16 }}>Results are being announced live. Watch this page!</p>
+        : <p className="lead" style={{ marginTop: 16 }}>{e.state === "voting" ? "Voting is in progress. Results will be announced after counting."
           : e.state === "closed" ? "Voting is closed. Results will be announced soon." : "Candidates for this election."}</p>}
       </section>
 
-      {school.length > 0 && (
+      {e.reveal && <section className="block"><RevealLive electionId={e.id} /></section>}
+      {!e.reveal && school.length > 0 && (
         <section className="block">
           <h2 className="sub-title">School-wide posts <small>Every student votes</small></h2>
           <div className="posts">
@@ -46,7 +49,7 @@ export default async function ElectionDetail({ params }: Props) {
         </section>
       )}
 
-      {houseWise.map((p) => (
+      {!e.reveal && houseWise.map((p) => (
         <section key={p.id} className="block">
           <h2 className="sub-title">{p.name} <small>Each house votes for its own</small></h2>
           <div className="hres">
